@@ -10,7 +10,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Pushes the regular (vanilla-style) boss bars down while the Bolt Baron bar is on screen,
+ * Pushes the regular (vanilla-style) boss bars down while a custom boss bar (Bolt Baron / Maloch) is on screen,
  * so they sit right below it instead of being drawn underneath / over it.
  */
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -23,7 +23,8 @@ public class BossBarPushDownHandler {
         if (event.isCanceled() || event.getOverlay() != VanillaGuiOverlay.BOSS_EVENT_PROGRESS.type()) {
             return;
         }
-        int shift = BoltBaronBossBarOverlay.getBarBottom(Minecraft.getInstance());
+        Minecraft mc = Minecraft.getInstance();
+        int shift = Math.max(BoltBaronBossBarOverlay.getBarBottom(mc), MalochBossBarOverlay.getBarBottom(mc));
         if (shift <= 0) {
             return;
         }

@@ -14,8 +14,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Thin streak left behind by a flying Thunder Orb. It is a ribbon along the direction given by the spawn call
- * (xSpeed/ySpeed/zSpeed = the orb's flight direction) that always turns its flat side to the camera. Length and
+ * Thin streak left behind by a flying Thunder Orb or by the boss's dash. It is a ribbon along the direction given by the spawn call
+ * (placed entirely behind the spawn point, which is the orb)
+ * (xSpeed/ySpeed/zSpeed = the orb's flight / the dash direction) that always turns its flat side to the camera. Length and
  * thickness are random per particle. It stays where it spawned, is always full bright and, at the end of its
  * lifetime, shrinks to nothing (no fading). Two particle types share this class, one per colour
  * (#61edff and #1e92c0).
@@ -24,10 +25,13 @@ public class ThunderLineParticle extends TextureSheetParticle {
     private static final int MIN_LIFETIME = 8; // ticks
     private static final int EXTRA_LIFETIME = 5; // + random 0..4 ticks
     // Random size, in blocks
-    private static final float MIN_LENGTH = 0.8F;
-    private static final float MAX_LENGTH = 2.4F;
-    private static final float MIN_WIDTH = 0.04F;
-    private static final float MAX_WIDTH = 0.10F;
+    private static final float MIN_LENGTH = 1.2F;
+    private static final float MAX_LENGTH = 3.6F;
+    private static final float MIN_WIDTH = 0.06F;
+    private static final float MAX_WIDTH = 0.15F;
+    // The streak is placed entirely BEHIND the spawn point (the orb): its front end is this far behind it, so the
+    // streak never sticks out in front of the orb whatever its random length is.
+    private static final float FRONT_GAP = 0.5F;
     // #61edff
     private static final float CYAN_R = 0x61 / 255.0F;
     private static final float CYAN_G = 0xED / 255.0F;
@@ -69,8 +73,17 @@ public class ThunderLineParticle extends TextureSheetParticle {
         this.gCol = g;
         this.bCol = b;
         this.alpha = 1.0F;
+        // The spawn point is the orb: move the centre back along the flight direction so the whole streak trails behind it
+        double back = this.length * 0.5D + FRONT_GAP;
+        double px = x - this.dirX * back;
+        double py = y - this.dirY * back;
+        double pz = z - this.dirZ * back;
+        this.setPos(px, py, pz);
+        this.xo = px;
+        this.yo = py;
+        this.zo = pz;
         // Streaks are long: make the bounding box big enough so they are not frustum-culled too early
-        this.setBoundingBox(new AABB(x - 1.5D, y - 1.5D, z - 1.5D, x + 1.5D, y + 1.5D, z + 1.5D));
+        this.setBoundingBox(new AABB(px - 2.5D, py - 2.5D, pz - 2.5D, px + 2.5D, py + 2.5D, pz + 2.5D));
     }
 
     @Override
@@ -170,7 +183,7 @@ public class ThunderLineParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
-            // The speeds are the direction of the streak (the orb's flight direction)
+            // The speeds are the direction of the streak (the orb's flight / the dash direction)
             return new ThunderLineParticle(level, x, y, z, this.sprites, xSpeed, ySpeed, zSpeed, this.r, this.g, this.b);
         }
     }

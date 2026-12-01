@@ -115,7 +115,7 @@ public class ThunderOrbEntity extends Entity implements GeoEntity {
             // velocity every tick (received with the spawn packet); the server's position packets just correct it.
             Vec3 motion = this.getDeltaMovement();
             this.setPos(this.getX() + motion.x, this.getY() + motion.y, this.getZ() + motion.z);
-            this.spawnTrailLines(motion);
+            this.spawnTrailLine(motion);
             return;
         }
 
@@ -156,30 +156,44 @@ public class ThunderOrbEntity extends Entity implements GeoEntity {
         }
     }
 
-    // Trail: streaks left behind by the flying orb (client side, so they sit exactly on the orb's smooth path)
-    private static final int TRAIL_CYAN_LINES = 3; // #61edff
-    private static final int TRAIL_BLUE_LINES = 2; // #1e92c0
-    private static final double TRAIL_SPREAD = 0.6D; // blocks around the orb's centre where a line can appear
-    private static final double TRAIL_BACK = 1.2D; // lines can also start up to this far behind the orb
+    // Trail: exactly 5 streaks (3 cyan #61edff + 2 dark blue #1e92c0) left behind during the flight, one every 2 ticks.
+    // Client side, so they sit exactly on the orb's smooth path.
+    private static final int TRAIL_CYAN_LINES = 3;
+    private static final int TRAIL_BLUE_LINES = 2;
+    private static final int TRAIL_INTERVAL_TICKS = 2;
+    private static final double TRAIL_SPREAD = 0.6D; // how far from the orb's path (sideways) a streak can be
+    private int trailSpawned = 0;
+    private int trailBlueMask = -1; // which of the 5 streaks are dark blue (random)
 
-    /** Every tick of the flight: 3 cyan + 2 dark blue streaks at random spots (random size is done by the particle). */
-    private void spawnTrailLines(Vec3 motion) {
-        if (motion.lengthSqr() < 1.0E-6D) return;
-        Vec3 dir = motion.normalize();
-        double cx = this.getX();
-        double cy = this.getY() + this.getBbHeight() * 0.5D;
-        double cz = this.getZ();
-        for (int i = 0; i < TRAIL_CYAN_LINES + TRAIL_BLUE_LINES; i++) {
-            double back = this.random.nextDouble() * TRAIL_BACK;
-            double x = cx - dir.x * back + (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
-            double y = cy - dir.y * back + (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
-            double z = cz - dir.z * back + (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
-            SimpleParticleType line = i < TRAIL_CYAN_LINES
-                    ? ModParticles.THUNDER_LINE_CYAN_PARTICLE.get()
-                    : ModParticles.THUNDER_LINE_BLUE_PARTICLE.get();
-            // The speeds carry the streak's direction = the orb's flight direction
-            this.level().addParticle(line, x, y, z, dir.x, dir.y, dir.z);
+    private void spawnTrailLine(Vec3 motion) {
+        int total = TRAIL_CYAN_LINES + TRAIL_BLUE_LINES;
+        if (this.trailSpawned >= total || motion.lengthSqr() < 1.0E-6D) return;
+        if (this.tickCount < 1 + this.trailSpawned * TRAIL_INTERVAL_TICKS) return; // next streak is not due yet
+
+        if (this.trailBlueMask < 0) {
+            this.trailBlueMask = 0;
+            while (Integer.bitCount(this.trailBlueMask) < TRAIL_BLUE_LINES) {
+                this.trailBlueMask |= 1 << this.random.nextInt(total);
+            }
         }
+        boolean blue = ((this.trailBlueMask >> this.trailSpawned) & 1) != 0;
+        this.trailSpawned++;
+
+        Vec3 dir = motion.normalize();
+        // Random spot next to the orb's path: random offset with the part along the flight direction removed
+        double ox = (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
+        double oy = (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
+        double oz = (this.random.nextDouble() * 2.0D - 1.0D) * TRAIL_SPREAD;
+        double along = ox * dir.x + oy * dir.y + oz * dir.z;
+        ox -= along * dir.x;
+        oy -= along * dir.y;
+        oz -= along * dir.z;
+
+        SimpleParticleType line = blue ? ModParticles.THUNDER_LINE_BLUE_PARTICLE.get()
+                                       : ModParticles.THUNDER_LINE_CYAN_PARTICLE.get();
+        // The speeds carry the streak's direction = the orb's flight direction. The particle trails behind this point.
+        this.level().addParticle(line, this.getX() + ox, this.getY() + this.getBbHeight() * 0.5D + oy, this.getZ() + oz,
+                dir.x, dir.y, dir.z);
     }
 
     private LivingEntity getOwner() {

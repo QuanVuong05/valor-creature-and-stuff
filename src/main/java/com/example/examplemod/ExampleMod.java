@@ -2,7 +2,23 @@ package com.example.examplemod;
 
 import com.mojang.logging.LogUtils;
 import com.example.examplemod.client.gui.BoltBaronBossBarOverlay;
+import com.example.examplemod.client.gui.MalochBossBarOverlay;
+import com.example.examplemod.client.particle.DemonShockwaveParticle;
+import com.example.examplemod.client.particle.DomainAuraParticle;
+import com.example.examplemod.client.particle.DomainShockwaveParticle;
+import com.example.examplemod.client.particle.DomainImpactParticle;
+import com.example.examplemod.client.particle.FlameHeatParticle;
+import com.example.examplemod.client.particle.DomainDustParticle;
+import com.example.examplemod.client.particle.DomainRimParticle;
+import com.example.examplemod.client.particle.MalochUltimateAreaParticle;
+import com.example.examplemod.client.particle.UltimateWarningAreaParticle;
+import com.example.examplemod.client.particle.DemonsCleaveParticle;
+import com.example.examplemod.client.particle.MalochSlashParticle;
+import com.example.examplemod.client.particle.MalochSlashParticle;
 import com.example.examplemod.client.particle.DustParticle;
+import com.example.examplemod.client.particle.DustTornadoParticle;
+import com.example.examplemod.client.particle.EyeSparkParticle;
+import com.example.examplemod.client.particle.UltimateAreaParticle;
 import com.example.examplemod.client.particle.ElectricAuraParticle;
 import com.example.examplemod.client.particle.ExplosionRingParticle;
 import com.example.examplemod.client.particle.LightningBoltParticle;
@@ -10,11 +26,16 @@ import com.example.examplemod.client.particle.LightningSparkParticle;
 import com.example.examplemod.client.particle.ThunderOrbExplosionParticle;
 import com.example.examplemod.client.particle.ThunderLineParticle;
 import com.example.examplemod.client.particle.ThunderStrikeParticle;
+import com.example.examplemod.client.renderer.BoltBaronAfterimageRenderer;
 import com.example.examplemod.client.renderer.BoltBaronRenderer;
 import com.example.examplemod.client.renderer.LightningProjectileRenderer;
+import com.example.examplemod.client.renderer.MalochRenderer;
 import com.example.examplemod.client.renderer.ThunderOrbRenderer;
 import com.example.examplemod.entity.BoltBaronEntity;
+import com.example.examplemod.entity.MalochEntity;
 import com.example.examplemod.item.CustomSpawnEggItem;
+import com.example.examplemod.init.ModEffects;
+import com.example.examplemod.init.ModSounds;
 import com.example.examplemod.init.ModEntities;
 import com.example.examplemod.init.ModParticles;
 import net.minecraft.client.Minecraft;
@@ -78,6 +99,10 @@ public class ExampleMod
     public static final RegistryObject<Item> BOLT_BARON_SPAWN_EGG = ITEMS.register("bolt_baron_spawn_egg",
             () -> new CustomSpawnEggItem(ModEntities.BOLT_BARON, new Item.Properties()));
 
+    // Maloch spawn egg: custom texture (textures/item/maloch_spawn_egg.png), CustomSpawnEggItem = no colour tint
+    public static final RegistryObject<Item> MALOCH_SPAWN_EGG = ITEMS.register("maloch_spawn_egg",
+            () -> new CustomSpawnEggItem(ModEntities.MALOCH, new Item.Properties()));
+
     // Creates a creative tab with the id "examplemod:example_tab" for the example item, that is placed after the combat tab
     public static final RegistryObject<CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -85,6 +110,7 @@ public class ExampleMod
             .displayItems((parameters, output) -> {
                 output.accept(EXAMPLE_ITEM.get()); // Add the example item to the tab. For your own tabs, this method is preferred over the event
                 output.accept(BOLT_BARON_SPAWN_EGG.get());
+                output.accept(MALOCH_SPAWN_EGG.get());
             }).build());
 
     public ExampleMod()
@@ -102,6 +128,10 @@ public class ExampleMod
         ModEntities.ENTITIES.register(modEventBus);
         // Register the Deferred Register to the mod event bus so particles get registered
         ModParticles.PARTICLE_TYPES.register(modEventBus);
+        // Register the Deferred Register to the mod event bus so mob effects get registered
+        ModEffects.EFFECTS.register(modEventBus);
+
+        ModSounds.SOUND_EVENTS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
 
@@ -150,6 +180,7 @@ public class ExampleMod
         public static void registerAttributes(EntityAttributeCreationEvent event)
         {
             event.put(ModEntities.BOLT_BARON.get(), BoltBaronEntity.createAttributes().build());
+            event.put(ModEntities.MALOCH.get(), MalochEntity.createAttributes().build());
         }
     }
 
@@ -169,6 +200,8 @@ public class ExampleMod
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
         {
             event.registerEntityRenderer(ModEntities.BOLT_BARON.get(), BoltBaronRenderer::new);
+            event.registerEntityRenderer(ModEntities.MALOCH.get(), MalochRenderer::new);
+            event.registerEntityRenderer(ModEntities.BOLT_BARON_AFTERIMAGE.get(), BoltBaronAfterimageRenderer::new);
             event.registerEntityRenderer(ModEntities.THUNDER_ORB.get(), ThunderOrbRenderer::new);
             event.registerEntityRenderer(ModEntities.LIGHTNING_PROJECTILE.get(), LightningProjectileRenderer::new);
         }
@@ -184,6 +217,7 @@ public class ExampleMod
         public static void registerGuiOverlays(RegisterGuiOverlaysEvent event)
         {
             event.registerAboveAll("bolt_baron_boss_bar", new BoltBaronBossBarOverlay());
+            event.registerAboveAll("maloch_boss_bar", new MalochBossBarOverlay());
         }
 
         @SubscribeEvent
@@ -194,9 +228,32 @@ public class ExampleMod
             event.registerSpriteSet(ModParticles.THUNDER_STRIKE_PARTICLE.get(), ThunderStrikeParticle.Provider::new);
             event.registerSpriteSet(ModParticles.LIGHTNING_SPARK_PARTICLE.get(), LightningSparkParticle.Provider::new);
             event.registerSpriteSet(ModParticles.EXPLOSION_RING_PARTICLE.get(), ExplosionRingParticle.Provider::new);
+            // Maloch's ultimate warning: the same ring in #ff1100 at 50% opacity
+            event.registerSpriteSet(ModParticles.ULTIMATE_WARNING_RING_PARTICLE.get(),
+                    sprites -> new ExplosionRingParticle.Provider(sprites, 1.0F, 0x11 / 255.0F, 0.0F, 0.5F));
+            event.registerSpriteSet(ModParticles.DEMONS_CLEAVE_PARTICLE.get(), DemonsCleaveParticle.Provider::new);
+            // Ultimate 360 degree cleave: a full circle slash drawn the same way (flat, at the slash height)
+            event.registerSpriteSet(ModParticles.ULT_DEMONS_CLEAVE_PARTICLE.get(), DemonsCleaveParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.MALOCH_SLASH_PARTICLE.get(), MalochSlashParticle.Provider::new);
+        // Same slash, other texture (demonstate_slash_0..3): Maloch's basic attack while it is in the demon state
+        event.registerSpriteSet(ModParticles.DEMONSTATE_SLASH_PARTICLE.get(), MalochSlashParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.DEMON_SHOCKWAVE_PARTICLE.get(), DemonShockwaveParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.MALOCH_ULTIMATE_AREA_PARTICLE.get(), MalochUltimateAreaParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.ULTIMATE_WARNING_AREA_PARTICLE.get(), UltimateWarningAreaParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.DOMAIN_AURA_PARTICLE.get(), DomainAuraParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.DOMAIN_SHOCKWAVE_PARTICLE.get(), DomainShockwaveParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.DOMAIN_IMPACT_PARTICLE.get(), DomainImpactParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.FLAME_HEAT_PARTICLE.get(), FlameHeatParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.DOMAIN_DUST_PARTICLE.get(), DomainDustParticle::large);
+            event.registerSpriteSet(ModParticles.DOMAIN_DUST_MEDIUM_PARTICLE.get(), DomainDustParticle::medium);
+            event.registerSpriteSet(ModParticles.DOMAIN_DUST_SMALL_PARTICLE.get(), DomainDustParticle::small);
+            event.registerSpriteSet(ModParticles.DOMAIN_RIM_PARTICLE.get(), DomainRimParticle.Provider::new);
             event.registerSpriteSet(ModParticles.DUST_PARTICLE.get(), DustParticle::large);
             event.registerSpriteSet(ModParticles.DUST_MEDIUM_PARTICLE.get(), DustParticle::medium);
             event.registerSpriteSet(ModParticles.DUST_SMALL_PARTICLE.get(), DustParticle::small);
+            event.registerSpriteSet(ModParticles.TORNADO_DUST_PARTICLE.get(), DustTornadoParticle.TornadoProvider::new);
+            event.registerSpriteSet(ModParticles.EYE_SPARK_PARTICLE.get(), EyeSparkParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.ULTIMATE_AREA_PARTICLE.get(), UltimateAreaParticle.Provider::new);
             event.registerSpriteSet(ModParticles.ELECTRIC_AURA_PARTICLE.get(), ElectricAuraParticle.Provider::new);
             event.registerSpriteSet(ModParticles.THUNDER_LINE_CYAN_PARTICLE.get(), ThunderLineParticle::cyan);
             event.registerSpriteSet(ModParticles.THUNDER_LINE_BLUE_PARTICLE.get(), ThunderLineParticle::blue);

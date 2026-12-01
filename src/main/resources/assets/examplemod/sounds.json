@@ -1,0 +1,37 @@
+{
+  "maloch_slash": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_slash"
+      }
+    ]
+  },
+  "maloch_slash_hit": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_slash_hit"
+      }
+    ]
+  },
+  "maloch_demons_cleave": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_demons_cleave"
+      }
+    ]
+  },
+  "maloch_demons_cleave_hit": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_demons_cleave_hit"
+      }
+    ]
+  },
+  "maloch_ultimate": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_ultimate"
+      }
+    ]
+  }
+}

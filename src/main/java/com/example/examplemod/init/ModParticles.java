@@ -20,6 +20,54 @@ public class ModParticles {
     public static final RegistryObject<SimpleParticleType> THUNDER_STRIKE_PARTICLE =
             PARTICLE_TYPES.register("thunder_strike", () -> new SimpleParticleType(true));
 
+    public static final RegistryObject<SimpleParticleType> DEMON_SHOCKWAVE_PARTICLE =
+            PARTICLE_TYPES.register("demon_shockwave", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> ULT_DEMONS_CLEAVE_PARTICLE =
+            PARTICLE_TYPES.register("ult_demons_cleave", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DEMONS_CLEAVE_PARTICLE =
+            PARTICLE_TYPES.register("demons_cleave", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DEMONSTATE_SLASH_PARTICLE =
+            PARTICLE_TYPES.register("demonstate_slash", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> MALOCH_SLASH_PARTICLE =
+            PARTICLE_TYPES.register("maloch_slash", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> MALOCH_ULTIMATE_AREA_PARTICLE =
+            PARTICLE_TYPES.register("maloch_ultimate_area", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_RIM_PARTICLE =
+            PARTICLE_TYPES.register("domain_rim", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_DUST_PARTICLE =
+            PARTICLE_TYPES.register("domain_dust", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_DUST_MEDIUM_PARTICLE =
+            PARTICLE_TYPES.register("domain_dust_medium", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_DUST_SMALL_PARTICLE =
+            PARTICLE_TYPES.register("domain_dust_small", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> FLAME_HEAT_PARTICLE =
+            PARTICLE_TYPES.register("flame_heat", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_IMPACT_PARTICLE =
+            PARTICLE_TYPES.register("domain_impact", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_SHOCKWAVE_PARTICLE =
+            PARTICLE_TYPES.register("domain_shockwave", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> DOMAIN_AURA_PARTICLE =
+            PARTICLE_TYPES.register("domain_aura", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> ULTIMATE_WARNING_AREA_PARTICLE =
+            PARTICLE_TYPES.register("ultimate_warning_area", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> ULTIMATE_WARNING_RING_PARTICLE =
+            PARTICLE_TYPES.register("ultimate_warning_ring", () -> new SimpleParticleType(true));
+
     public static final RegistryObject<SimpleParticleType> EXPLOSION_RING_PARTICLE =
             PARTICLE_TYPES.register("explosion_ring", () -> new SimpleParticleType(true));
 
@@ -43,4 +91,13 @@ public class ModParticles {
 
     public static final RegistryObject<SimpleParticleType> THUNDER_LINE_BLUE_PARTICLE =
             PARTICLE_TYPES.register("thunder_line_blue", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> TORNADO_DUST_PARTICLE =
+            PARTICLE_TYPES.register("tornado_dust", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> EYE_SPARK_PARTICLE =
+            PARTICLE_TYPES.register("eye_spark", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> ULTIMATE_AREA_PARTICLE =
+            PARTICLE_TYPES.register("ultimate_area", () -> new SimpleParticleType(true));
 }

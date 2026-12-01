@@ -15,7 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Shockwave ring lying flat on the ground. The 10 frames of explosion_ring.png (48x48 each) play over 5 ticks (0.25s),
- * tinted #61edff, always full bright. The requested radius (blocks) is carried by xSpeed (0 = default radius).
+ * tinted #61edff, always full bright. The requested radius (blocks) is carried by xSpeed (0 = default radius) and,
+ * if given, the lifetime in ticks by ySpeed (the 10 frames are stretched over it).
  */
 public class ExplosionRingParticle extends TextureSheetParticle {
     private static final int LIFETIME_TICKS = 5; // 0.25s
@@ -30,20 +31,21 @@ public class ExplosionRingParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
     private final float radius;
 
-    protected ExplosionRingParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, float radius) {
+    protected ExplosionRingParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, float radius,
+                                    int lifetime, float r, float g, float b, float alpha) {
         super(level, x, y, z, 0.0D, 0.0D, 0.0D);
         this.sprites = sprites;
         this.radius = radius;
-        this.lifetime = LIFETIME_TICKS;
+        this.lifetime = lifetime;
         this.hasPhysics = false;
         this.gravity = 0.0F;
         this.xd = 0.0D;
         this.yd = 0.0D;
         this.zd = 0.0D;
-        this.rCol = R;
-        this.gCol = G;
-        this.bCol = B;
-        this.alpha = 1.0F;
+        this.rCol = r;
+        this.gCol = g;
+        this.bCol = b;
+        this.alpha = alpha;
         this.sprite = sprites.get(0, FRAMES - 1);
         // Big bounding box so the ring is not frustum-culled when only a part of it is on screen
         this.setBoundingBox(new AABB(x - radius, y - 0.5D, z - radius, x + radius, y + 1.0D, z + radius));
@@ -105,16 +107,30 @@ public class ExplosionRingParticle extends TextureSheetParticle {
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;
+        private final float r;
+        private final float g;
+        private final float b;
+        private final float alpha;
 
         public Provider(SpriteSet sprites) {
+            this(sprites, R, G, B, 1.0F);
+        }
+
+        public Provider(SpriteSet sprites, float r, float g, float b, float alpha) {
             this.sprites = sprites;
+            this.r = r;
+            this.g = g;
+            this.b = b;
+            this.alpha = alpha;
         }
 
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
             float radius = xSpeed > 0.0D ? (float) xSpeed : DEFAULT_RADIUS;
-            return new ExplosionRingParticle(level, x, y, z, this.sprites, radius);
+            int lifetime = ySpeed > 0.0D ? (int) Math.round(ySpeed) : LIFETIME_TICKS;
+            return new ExplosionRingParticle(level, x, y, z, this.sprites, radius, lifetime,
+                    this.r, this.g, this.b, this.alpha);
         }
     }
 }

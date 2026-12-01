@@ -1,8 +1,10 @@
 package com.example.examplemod.init;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.entity.BoltBaronAfterimageEntity;
 import com.example.examplemod.entity.BoltBaronEntity;
 import com.example.examplemod.entity.LightningProjectileEntity;
+import com.example.examplemod.entity.MalochEntity;
 import com.example.examplemod.entity.ThunderOrbEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -36,4 +38,20 @@ public class ModEntities {
                             .updateInterval(1)
                             .noSummon()
                             .build("lightning_projectile"));
+
+    public static final RegistryObject<EntityType<BoltBaronAfterimageEntity>> BOLT_BARON_AFTERIMAGE =
+            ENTITIES.register("bolt_baron_afterimage",
+                    () -> EntityType.Builder.<BoltBaronAfterimageEntity>of(BoltBaronAfterimageEntity::new, MobCategory.MISC)
+                            .sized(1.2F, 3.8F)
+                            .clientTrackingRange(64)
+                            .updateInterval(20)
+                            .noSummon()
+                            .build("bolt_baron_afterimage"));
+
+    public static final RegistryObject<EntityType<MalochEntity>> MALOCH =
+            ENTITIES.register("maloch",
+                    () -> EntityType.Builder.of(MalochEntity::new, MobCategory.MONSTER)
+                            .sized(2.0F, 5.4F)
+                            .clientTrackingRange(10)
+                            .build("maloch"));
 }

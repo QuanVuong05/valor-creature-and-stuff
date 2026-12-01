@@ -40,7 +40,7 @@ public class BoltBaronGlowLayer extends GeoRenderLayer<BoltBaronEntity> {
         boolean flash = animatable.hurtTime > 0 || animatable.deathTime > 0;
         float g = flash ? 0.55F : 1.0F;
         ResourceLocation texture = animatable.isAwakened() ? this.getTextureResource(animatable) : GLOW_TEXTURE;
-        RenderType unlit = ModRenderTypes.unlitDecal(texture);
+        RenderType unlit = ModRenderTypes.unlitDecalCull(texture);
         this.getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, unlit,
                 bufferSource.getBuffer(unlit), partialTick, FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 1.0F, g, g, 1.0F);

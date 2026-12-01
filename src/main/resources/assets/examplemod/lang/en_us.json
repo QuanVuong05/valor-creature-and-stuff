@@ -3,5 +3,8 @@
   "block.examplemod.example_block": "Example Block",
   "item.examplemod.example_item": "Example Item",
   "entity.examplemod.bolt_baron": "Bolt Baron",
-  "item.examplemod.bolt_baron_spawn_egg": "Bolt Baron Spawn Egg"
+  "item.examplemod.bolt_baron_spawn_egg": "Bolt Baron Spawn Egg",
+  "entity.examplemod.maloch": "Maloch",
+  "item.examplemod.maloch_spawn_egg": "Maloch Spawn Egg",
+  "effect.examplemod.airborne": "Airborne"
 }

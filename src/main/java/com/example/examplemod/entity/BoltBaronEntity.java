@@ -2,7 +2,6 @@ package com.example.examplemod.entity;
 
 import com.example.examplemod.init.ModParticles;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.nbt.CompoundTag;
@@ -62,6 +61,8 @@ import java.util.List;
 import java.util.Set;
 
 public class BoltBaronEntity extends Monster implements GeoEntity {
+    private static final ResourceLocation TRUE_DAMAGE_ID = new ResourceLocation("valor_items", "true_damage");
+
     private static final EntityDataAccessor<Boolean> IS_AWAKENED =
             SynchedEntityData.defineId(BoltBaronEntity.class, EntityDataSerializers.BOOLEAN);
     /** Current shield, synced to clients so the custom boss bar can draw it. */
@@ -74,6 +75,9 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
     private static final float AWAKEN_EXTRA_HEIGHT = 0.6F;
     private static final EntityDataAccessor<Float> DATA_SHIELD =
             SynchedEntityData.defineId(BoltBaronEntity.class, EntityDataSerializers.FLOAT);
+    /** True while the "attack" controller plays a basic attack animation: it runs at BASIC_ATTACK_SPEED (synced to clients). */
+    private static final EntityDataAccessor<Boolean> DATA_FAST_ATTACK_ANIM =
+            SynchedEntityData.defineId(BoltBaronEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -101,6 +105,14 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
 
     private static final UUID ULT_SPEED_UUID = UUID.fromString("5b1f1c2e-7a3d-4f55-9a0e-b017ba10a001");
     private static final double ULTIMATE_BOLT_HEIGHT = 30.0D; // height (blocks) of the ultimate finale particle
+    // The whirlwind keeps sucking dust up for 1.5s from the start of the ultimate. A particle lives at most 1s and never
+    // outlives the whirlwind: the ones spawned in the last second get a shorter life so everything is gone at 1.5s.
+    private static final double ULTIMATE_BODY_CENTER_HEIGHT = 3.2D * 0.5D; // centre of the unlifted body above the feet
+    private static final int WHIRLWIND_TICKS = 30; // 1.5s
+    private static final int WHIRLWIND_PARTICLE_LIFETIME = 20; // 1s
+    private static final int WHIRLWIND_PARTICLES_PER_TICK = 16;
+    private static final double WHIRLWIND_RADIUS = 15.0D; // blocks, at the bottom
+    private static final double WHIRLWIND_RISE_SPEED = 0.4D; // blocks per tick (x 20 ticks = 8 blocks high)
     private static final double ULTIMATE_SHOCKWAVE_RADIUS = 20.0D; // = ultimate range
     private static final int SHOCKWAVE_DELAY_TICKS = 2; // shockwave appears 0.1s after the finale bolt
     private int shockwaveDelay = 0;
@@ -126,9 +138,39 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
      */
     private static final int POST_ULTIMATE_LOCK_TICKS = 6;
     private int postUltimateLock = 0;
-    /** Delay between the start of the basic attack animation and the shot: 0.35s. */
-    private static final int BASIC_ATTACK_DELAY_TICKS = 7;
+    /**
+     * Basic attacks are 1.25 times as fast as the original (1.0s between attacks, shot 0.35s after the animation
+     * starts): the animation plays at BASIC_ATTACK_SPEED, and the shot delay is divided by the same factor (rounded
+     * to whole ticks).
+     */
+    private static final double BASIC_ATTACK_SPEED = 1.25D;
+    /** Delay between the start of the basic attack animation and the shot: 0.3s (was 0.35s, 7 / 1.25 = 5.6 ticks). */
+    private static final int BASIC_ATTACK_DELAY_TICKS = 6;
+    /**
+     * Real length of one basic attack animation: the controller blends in for 5 ticks, then the animation lasts 10
+     * ticks (0.5s), all divided by BASIC_ATTACK_SPEED. The next basic attack waits until it is over.
+     */
+    private static final int BASIC_ATTACK_ANIM_TICKS = (int) Math.ceil((5 + 10) / BASIC_ATTACK_SPEED);
+    /**
+     * After every basic attack animation the boss takes one step (strafe + spacing) before the next attack. Set to 0
+     * to disable the step.
+     */
+    private static final int BASIC_REPOSITION_TICKS = 6;
+    /** Ticks between the start of two basic attacks: the animation, then the step (was 20 ticks originally). */
+    private static final int BASIC_ATTACK_COOLDOWN_TICKS = BASIC_ATTACK_ANIM_TICKS + BASIC_REPOSITION_TICKS;
+    private static final double REPOSITION_STEP = 4.0D; // blocks
+    private static final double REPOSITION_SPEED = 1.25D; // navigation speed modifier (same as the chase)
+    private static final double SPACING_MIN = 6.0D; // closer than this: the step also moves away from the target
+    private static final double SPACING_MAX = 9.0D; // farther than this: the step also moves toward the target
+    private boolean basicRepositionPending = false; // a regular basic attack was done: the step is still to take
+    private int basicRepositionTicks = 0; // ticks left of the step in progress
+    private int basicAnimLock = 0;
     private int pendingBasicTicks = 0;
+    /** Delay between the start of the skill 2 animation and the orb launch: 0.2s. */
+    private static final int SKILL2_DELAY_TICKS = 4;
+    private int pendingOrbTicks = 0;
+    private UUID pendingOrbTarget = null;
+    private Vec3 pendingOrbDir = null;
     private UUID pendingBasicTarget = null;
     private int ultimateTimer = -1; // 1.75s (35 ticks)
     private int skill1Cooldown = 0; // 7s (140 ticks)
@@ -153,6 +195,14 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
 
     public BoltBaronEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        // Magic armor: valor_items:magic_armor (80), only if the mod is loaded and gives the attribute to this entity
+        Attribute magicShield = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("valor_items", "magic_armor"));
+        if (magicShield != null) {
+            AttributeInstance instance = this.getAttribute(magicShield);
+            if (instance != null) {
+                instance.setBaseValue(80.0D);
+            }
+        }
     }
 
     @Override
@@ -161,6 +211,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         this.entityData.define(IS_AWAKENED, false);
         this.entityData.define(DATA_SHIELD, 0.0F);
         this.entityData.define(DATA_ULTIMATE_TICK, 0);
+        this.entityData.define(DATA_FAST_ATTACK_ANIM, false);
     }
 
     public boolean isAwakened() {
@@ -172,14 +223,20 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes()
+        AttributeSupplier.Builder builder = Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 1000.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.42D) // 1.5x speed
                 .add(Attributes.ATTACK_DAMAGE, 30.0D)
-                .add(Attributes.ARMOR, 300.0D)
+                .add(Attributes.ARMOR, 100.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D) // 100% knockback immunity
                 .add(Attributes.FOLLOW_RANGE, 40.0D);
+        // Magic armor: valor_items:magic_armor (80), only if the mod is loaded
+        Attribute magicShield = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("valor_items", "magic_armor"));
+        if (magicShield != null) {
+            builder.add(magicShield, 80.0D);
+        }
+        return builder;
     }
 
     @Override
@@ -212,11 +269,15 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
     private int dashFaceTicks = 0;
     private float dashFaceYaw = 0.0F;
 
-    /** Out-of-damage regeneration: after 8s without taking damage, heal 2% max health every second. */
+    /**
+     * Out-of-combat regeneration: once the boss has gone 8s without taking damage AND 8s without any target in range,
+     * it heals 2% of its max health every 0.5s.
+     */
     private static final int REGEN_DELAY_TICKS = 160;
-    private static final int REGEN_INTERVAL_TICKS = 20;
+    private static final int REGEN_INTERVAL_TICKS = 10;
     private static final float REGEN_PERCENT = 0.02F;
     private int ticksSinceDamage = 0;
+    private int ticksWithoutTarget = 0; // how long no target has been in range
     private int regenTimer = 0;
 
     /** AI fix: always face the target, even while chasing / using skills (except during a retreat dash). */
@@ -233,6 +294,13 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             if (this.shockwaveDelay > 0 && --this.shockwaveDelay == 0 && this.level() instanceof ServerLevel shockLevel) {
                 this.spawnUltimateShockwave(shockLevel, this.shockwavePos);
             }
+            if (this.pendingOrbTicks > 0) {
+                if (!this.isAlive() || this.ultimateTimer > 0) {
+                    this.pendingOrbTicks = 0; // cancelled
+                } else if (--this.pendingOrbTicks == 0) {
+                    this.fireThunderOrb();
+                }
+            }
             if (this.pendingBasicTicks > 0) {
                 if (!this.isAlive() || this.ultimateTimer > 0) {
                     this.pendingBasicTicks = 0; // cancelled
@@ -245,6 +313,17 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             if (this.isAlive()) {
                 if (this.ticksSinceDamage < REGEN_DELAY_TICKS) {
                     this.ticksSinceDamage++;
+                }
+                if (this.hasTargetInRange()) {
+                    this.ticksWithoutTarget = 0; // a target is around: the 8s restart
+                } else if (this.ticksWithoutTarget < REGEN_DELAY_TICKS) {
+                    this.ticksWithoutTarget++;
+                }
+
+                // Both conditions: 8s without damage AND 8s without a target in range
+                boolean canRegen = this.ticksSinceDamage >= REGEN_DELAY_TICKS && this.ticksWithoutTarget >= REGEN_DELAY_TICKS;
+                if (!canRegen) {
+                    this.regenTimer = 0;
                 } else if (this.getHealth() < this.getMaxHealth()) {
                     if (++this.regenTimer >= REGEN_INTERVAL_TICKS) {
                         this.regenTimer = 0;
@@ -265,6 +344,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             }
         } else if (this.isAwakened() && this.isAlive()) {
             this.spawnAwakenAura();
+            this.spawnEyeSparks();
         }
     }
 
@@ -275,6 +355,34 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
     private static final double AURA_MODEL_HOVER = 0.55D;
     private static final double AURA_MODEL_HEIGHT = 3.75D;
     private static final double AURA_RADIUS = 0.8D; // roughly the width of the body with the arms
+
+    // The face (head front) is 8 px wide: pixel columns 0 and 7 are empty, columns 1-2 and 5-6 are the eyes, columns 3-4 are
+    // empty. The sparks come out of the empty 1 px column on the outer side of each eye (columns 0 and 7), i.e. 3.5 px from
+    // the centre of the face, at the height of the eyes (row 5 of the face = 44.5 px). The head front is at z = -4 px; the
+    // sparks start half a pixel in front of it. Positions are in blocks, relative to the model's feet.
+    private static final double EYE_SIDE = 3.5D / 16.0D;
+    private static final double EYE_HEIGHT = 44.5D / 16.0D;
+    private static final double EYE_FRONT = 4.5D / 16.0D;
+    private static final double EYE_SPARK_CHANCE = 0.5D; // per eye per tick
+
+    /** Client side only: small sparks float up beside both eyes of the awakened boss. */
+    private void spawnEyeSparks() {
+        double yaw = Math.toRadians(this.yBodyRot);
+        double fx = -Math.sin(yaw); // forward
+        double fz = Math.cos(yaw);
+        double rx = -fz; // sideways (perpendicular to forward)
+        double rz = fx;
+        for (int side = -1; side <= 1; side += 2) {
+            if (this.random.nextDouble() > EYE_SPARK_CHANCE) continue;
+            double x = this.getX() + fx * EYE_FRONT + rx * EYE_SIDE * side + (this.random.nextDouble() - 0.5D) * 0.03D;
+            double y = this.getY() + AURA_MODEL_HOVER + EYE_HEIGHT + (this.random.nextDouble() - 0.5D) * 0.03D;
+            double z = this.getZ() + fz * EYE_FRONT + rz * EYE_SIDE * side + (this.random.nextDouble() - 0.5D) * 0.03D;
+            this.level().addParticle(ModParticles.EYE_SPARK_PARTICLE.get(), x, y, z,
+                    (this.random.nextDouble() - 0.5D) * 0.01D,
+                    0.03D + this.random.nextDouble() * 0.04D,
+                    (this.random.nextDouble() - 0.5D) * 0.01D);
+        }
+    }
 
     /** Client side only (the awakened flag is synced): spawns the electric arcs of the aura on the model. */
     private void spawnAwakenAura() {
@@ -311,6 +419,20 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         this.setYRot(yaw);
         this.setYHeadRot(yaw);
         this.setYBodyRot(yaw);
+    }
+
+    /**
+     * True if the boss has a target in range: its current target, or any player it could target (not creative /
+     * spectator), within its detection range (the FOLLOW_RANGE attribute, 40 blocks).
+     */
+    private boolean hasTargetInRange() {
+        double range = this.getAttributeValue(Attributes.FOLLOW_RANGE);
+        LivingEntity current = this.getTarget();
+        if (current != null && current.isAlive() && this.distanceToSqr(current) <= range * range) {
+            return true;
+        }
+        return this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), range,
+                e -> e instanceof Player p && p.isAlive() && !p.isCreative() && !p.isSpectator()) != null;
     }
 
     private boolean isValidEnemy(LivingEntity e) {
@@ -434,8 +556,10 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             return false;
         }
 
-        // Damage absorbed by shield first
-        if (this.internalShield > 0.0F) {
+        // True damage (valor_items:true_damage) goes through the shield; everything else is absorbed by it first
+        boolean trueDamage = source.typeHolder().unwrapKey()
+                .map(key -> key.location().equals(TRUE_DAMAGE_ID)).orElse(false);
+        if (this.internalShield > 0.0F && !trueDamage) {
             if (this.internalShield >= amount) {
                 this.internalShield -= amount;
                 amount = 0.0F;
@@ -478,6 +602,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         if (this.skill1Cooldown > 0) this.skill1Cooldown--;
         if (this.skill2Cooldown > 0) this.skill2Cooldown--;
         if (this.basicAttackCooldown > 0) this.basicAttackCooldown--;
+        if (this.basicAnimLock > 0) this.basicAnimLock--;
 
         // Ultimate Trigger: at <= 50% HP, exactly ONCE
         if (!this.hasTriggeredAwaken && this.getHealth() <= this.getMaxHealth() * 0.5F) {
@@ -487,9 +612,10 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             this.noPhysics = true;   // Walk through terrain for 1.5s
             this.setNoGravity(true);
             this.setUltimateSpeedBoost(true); // +30% speed for 1.5s
-            this.triggerAnim("attack", "ultimate");
+            this.playAttackAnim("ultimate", false);
             this.getNavigation().stop();
             this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 0.8F);
+            this.spawnUltimateArea();
         }
 
         // Handle Ultimate Skill (1.5s duration)
@@ -507,7 +633,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
                 // One tick after the model swap: hand the controller over to the new model with the pose the
                 // ultimate animation ends on (ultimate_end holds that final pose), so the new model's bones are
                 // driven right away and the animation stays seamless until the 2.0s are over.
-                this.triggerAnim("attack", "ultimate_end");
+                this.playAttackAnim("ultimate_end", false);
             }
             return;
         }
@@ -563,6 +689,8 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
 
         if (dist > basicRange) {
             // Target is outside basic range
+            this.basicRepositionPending = false;
+            this.basicRepositionTicks = 0;
             double excess = dist - basicRange;
 
             if (excess < 4.0D) {
@@ -588,18 +716,55 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             // Skills on cooldown: walk toward target
             this.getNavigation().moveTo(target, 1.25D);
         } else {
-            // Target is within basic range: stand and attack
-            this.getNavigation().stop();
-            if (this.basicAttackCooldown <= 0) {
+            // Target is within basic range
+            if (this.basicRepositionTicks > 0) {
+                // Taking the step between two basic attacks: keep moving
+                if (--this.basicRepositionTicks == 0) {
+                    this.getNavigation().stop();
+                }
+            } else if (this.basicRepositionPending && this.basicAnimLock <= 0 && this.basicAttackCooldown > 0) {
+                // The basic attack animation is over and the next attack is not ready yet: one step to move / keep spacing
+                this.basicRepositionPending = false;
+                this.basicRepositionTicks = this.basicAttackCooldown;
+                this.startBasicReposition(target, dist);
+            } else {
+                // Stand still: the attack animation is playing, or the next attack is ready
+                this.getNavigation().stop();
+            }
+
+            if (this.basicAttackCooldown <= 0 && this.basicAnimLock <= 0) {
+                this.basicRepositionPending = false;
+                this.basicRepositionTicks = 0;
+                this.getNavigation().stop();
                 if (isEmpowered) {
                     this.executeEmpoweredBasicAttack(target);
                     this.basicAttackCooldown = 25;
                 } else {
                     this.executeBasicAttack(target);
-                    this.basicAttackCooldown = 20; // 1.0s cooldown
+                    this.basicAttackCooldown = BASIC_ATTACK_COOLDOWN_TICKS; // animation + one step
                 }
             }
         }
+    }
+
+    /**
+     * One step between two basic attacks: mostly sideways (to the left or right at random) so the boss keeps moving
+     * around the target, plus a part along the line to the target to keep the spacing: away if the target is closer
+     * than SPACING_MIN, toward it if farther than SPACING_MAX (so it stays inside the basic range).
+     */
+    private void startBasicReposition(LivingEntity target, double dist) {
+        Vec3 toTarget = new Vec3(target.getX() - this.getX(), 0.0D, target.getZ() - this.getZ());
+        double len = toTarget.length();
+        if (len < 1.0E-4D) return;
+        double fx = toTarget.x / len;
+        double fz = toTarget.z / len;
+
+        double side = this.random.nextBoolean() ? 1.0D : -1.0D;
+        double radial = dist < SPACING_MIN ? -0.7D : (dist > SPACING_MAX ? 0.7D : 0.0D);
+        // (-fz, fx) is the horizontal direction perpendicular to the line to the target
+        Vec3 step = new Vec3(-fz * side + fx * radial, 0.0D, fx * side + fz * radial).normalize().scale(REPOSITION_STEP);
+        Vec3 goal = this.position().add(step);
+        this.getNavigation().moveTo(goal.x, goal.y, goal.z, REPOSITION_SPEED);
     }
 
     // ------------------------------------------------------------------
@@ -616,8 +781,11 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         // Fly toward target (phasing through terrain), speed already includes +30%
         LivingEntity target = this.getTarget();
         if (target != null && target.isAlive()) {
+            // The boss's hitbox grows upwards during the ultimate (up to ~8 blocks, see getDimensions), so its bbox centre is
+            // NOT a stable reference: aiming from it made the boss sink into the ground while the hitbox grew. Use the centre
+            // of the normal (unlifted) body instead.
             Vec3 to = target.position().add(0, target.getBbHeight() * 0.5D, 0)
-                    .subtract(this.position().add(0, this.getBbHeight() * 0.5D, 0));
+                    .subtract(this.position().add(0, ULTIMATE_BODY_CENTER_HEIGHT, 0));
             if (to.lengthSqr() > 2.25D) {
                 Vec3 v = to.normalize().scale(0.35D * 1.3D);
                 this.setDeltaMovement(v);
@@ -626,6 +794,11 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             }
         } else {
             this.setDeltaMovement(Vec3.ZERO);
+        }
+
+        // Upside-down whirlwind of dust spiralling up around the boss while it rises
+        if (this.ultimateTimer > 36 - 1 - WHIRLWIND_TICKS && this.level() instanceof ServerLevel windLevel) {
+            this.spawnUltimateWhirlwind(windLevel, 35 - this.ultimateTimer);
         }
 
         // 5 shocks, one every 0.25s (timers 28, 23, 18, 13, 8): each shock gives a shield (6% max health) and strikes ONE
@@ -686,6 +859,39 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             this.setAwakened(true);
             this.postUltimateLock = POST_ULTIMATE_LOCK_TICKS;
             this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 4.0F, 0.7F);
+        }
+    }
+
+    /**
+     * Disc on the ground showing the damage area of the ultimate (20 blocks around the boss). It follows the boss and
+     * stays until the finale. count = 0 with x = this entity's id, y = lifetime in ticks. Visual only.
+     */
+    private void spawnUltimateArea() {
+        if (!(this.level() instanceof ServerLevel level)) return;
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(this) <= 128.0D * 128.0D) {
+                level.sendParticles(viewer, ModParticles.ULTIMATE_AREA_PARTICLE.get(), true,
+                        this.getX(), this.getY(), this.getZ(), 0, this.getId(), 35.0D, 0.0D, 1.0D);
+            }
+        }
+    }
+
+    /**
+     * Dust spiralling upwards around the boss (an upside-down tornado: wide at the ground, narrower higher up).
+     * Each particle follows its own helix on the client (see DustTornadoParticle), so only the start of it is sent:
+     * count = 0 with x = lifetime in ticks, y = rise speed, z = starting radius. Visual only.
+     */
+    private void spawnUltimateWhirlwind(ServerLevel level, int elapsedTicks) {
+        int life = Math.min(WHIRLWIND_PARTICLE_LIFETIME, WHIRLWIND_TICKS - elapsedTicks);
+        for (int i = 0; i < WHIRLWIND_PARTICLES_PER_TICK; i++) {
+            double radius = WHIRLWIND_RADIUS * (0.15D + this.random.nextDouble() * 0.85D); // fills the disc up to the max radius
+            double rise = WHIRLWIND_RISE_SPEED * (0.8D + this.random.nextDouble() * 0.4D);
+            for (ServerPlayer viewer : level.players()) {
+                if (viewer.distanceToSqr(this) <= 128.0D * 128.0D) {
+                    level.sendParticles(viewer, ModParticles.TORNADO_DUST_PARTICLE.get(), true,
+                            this.getX(), this.getY() + 0.2D, this.getZ(), 0, life, rise, radius, 1.0D);
+                }
+            }
         }
     }
 
@@ -799,7 +1005,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             this.skill1Cooldown = 140; // 7s
         }
 
-        this.triggerAnim("attack", this.isAwakened() ? "dash_awaken" : "dash");
+        this.playAttackAnim(this.isAwakened() ? "dash_awaken" : "dash", false);
         this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5F, 1.6F);
 
         Vec3 start = this.position();
@@ -825,10 +1031,10 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             }
 
             double len = finalDest.subtract(start).length();
-            Vec3 stepDir = len > 1.0E-4D ? finalDest.subtract(start).normalize() : dir;
-            for (double d = 0; d <= len; d += 0.8D) {
-                Vec3 p = start.add(stepDir.scale(d));
-                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 1.0D, p.z, 3, 0.2D, 0.2D, 0.2D, 0.05D);
+            if (len > 1.0E-4D) {
+                Vec3 stepDir = finalDest.subtract(start).normalize();
+                this.spawnDashLines(serverLevel, start, stepDir, len);
+                this.spawnDashAfterimage(serverLevel, finalDest, stepDir);
             }
         }
 
@@ -842,6 +1048,67 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         this.hasEmpoweredBasicAttack = true;
     }
 
+    private static final double AFTERIMAGE_DISTANCE = 2.5D; // blocks in front of the boss's landing spot
+
+    /**
+     * Afterimage that appears in front of the boss once it has landed (ahead along the dash), facing the same way
+     * and playing the same animation. It is kept out of walls: it moves closer to the boss, or is skipped, if
+     * terrain is in the way.
+     */
+    private void spawnDashAfterimage(ServerLevel level, Vec3 landing, Vec3 dir) {
+        double flatLen = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+        if (flatLen < 1.0E-4D) return; // vertical dash: no "front"
+        Vec3 flat = new Vec3(dir.x / flatLen, 0.0D, dir.z / flatLen);
+
+        double dist = AFTERIMAGE_DISTANCE;
+        Vec3 chest = landing.add(0.0D, this.getBbHeight() * 0.5D, 0.0D);
+        BlockHitResult hit = level.clip(new ClipContext(chest, chest.add(flat.scale(dist + this.getBbWidth() * 0.5D)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (hit.getType() != HitResult.Type.MISS) {
+            dist = Math.min(dist, chest.distanceTo(hit.getLocation()) - (this.getBbWidth() * 0.5D + 0.1D));
+        }
+        if (dist < 1.0D) return; // wall right in front of the boss: it would overlap the boss
+
+        level.addFreshEntity(new BoltBaronAfterimageEntity(level, landing.x + flat.x * dist, landing.y,
+                landing.z + flat.z * dist, this.yBodyRot, this.isAwakened()));
+    }
+
+    // Dash effect: 5 streaks (3 cyan #61edff + 2 dark blue #1e92c0) of the same particle as the Thunder Orb trail
+    private static final int DASH_CYAN_LINES = 3;
+    private static final int DASH_BLUE_LINES = 2;
+    private static final double DASH_LINE_SPREAD = 0.9D; // blocks to each side of the dash path
+
+    /** Leaves the streaks along the dash path, at random spots around the body, all pointing along the dash. */
+    private void spawnDashLines(ServerLevel level, Vec3 start, Vec3 dir, double pathLength) {
+        int total = DASH_CYAN_LINES + DASH_BLUE_LINES;
+        int blueMask = 0; // which of the streaks are dark blue (random)
+        while (Integer.bitCount(blueMask) < DASH_BLUE_LINES) {
+            blueMask |= 1 << this.random.nextInt(total);
+        }
+
+        // Horizontal direction perpendicular to the dash
+        double sideLen = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+        double sideX = sideLen > 1.0E-4D ? -dir.z / sideLen : 1.0D;
+        double sideZ = sideLen > 1.0E-4D ? dir.x / sideLen : 0.0D;
+
+        // Heights of the body (the awaken model floats above the feet, see the aura constants)
+        double hover = this.isAwakened() ? AURA_MODEL_HOVER : 0.0D;
+        double bodyHeight = this.isAwakened() ? AURA_MODEL_HEIGHT : this.getBbHeight();
+
+        for (int i = 0; i < total; i++) {
+            double t = pathLength * (i + this.random.nextDouble()) / total; // spread over the whole path
+            double lateral = (this.random.nextDouble() * 2.0D - 1.0D) * DASH_LINE_SPREAD;
+            double x = start.x + dir.x * t + sideX * lateral;
+            double y = start.y + dir.y * t + hover + bodyHeight * (0.1D + this.random.nextDouble() * 0.8D);
+            double z = start.z + dir.z * t + sideZ * lateral;
+            SimpleParticleType line = ((blueMask >> i) & 1) != 0
+                    ? ModParticles.THUNDER_LINE_BLUE_PARTICLE.get()
+                    : ModParticles.THUNDER_LINE_CYAN_PARTICLE.get();
+            // count = 0: the offsets are the particle's velocity = the direction of the streak (the dash direction)
+            level.sendParticles(line, x, y, z, 0, dir.x, dir.y, dir.z, 1.0D);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Skill 2 - Thunder Orb
     // ------------------------------------------------------------------
@@ -852,18 +1119,30 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
             this.skill2Cooldown = 140; // 7s
         }
 
-        this.triggerAnim("attack", "blast");
+        this.playAttackAnim("blast", false);
         this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5F, 1.4F);
 
-        if (this.level() instanceof ServerLevel serverLevel) {
-            Vec3 origin = this.position().add(0, this.getEyeHeight() * 0.7D, 0);
-            Vec3 targetCenter = target.position().add(0, target.getEyeHeight() * 0.5D, 0);
-            Vec3 dir = targetCenter.subtract(origin).normalize();
-            ThunderOrbEntity orb = new ThunderOrbEntity(serverLevel, this, dir, (float) this.getMagicPower());
-            serverLevel.addFreshEntity(orb);
-        }
+        // The orb leaves the boss 0.2s after the animation starts (both forms)
+        Vec3 origin = this.position().add(0, this.getEyeHeight() * 0.7D, 0);
+        Vec3 targetCenter = target.position().add(0, target.getEyeHeight() * 0.5D, 0);
+        this.pendingOrbDir = targetCenter.subtract(origin).normalize();
+        this.pendingOrbTarget = target.getUUID();
+        this.pendingOrbTicks = SKILL2_DELAY_TICKS;
 
         this.hasEmpoweredBasicAttack = true;
+    }
+
+    /** Launches the thunder orb (called {@link #SKILL2_DELAY_TICKS} ticks after skill 2 started). */
+    private void fireThunderOrb() {
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
+        Vec3 origin = this.position().add(0, this.getEyeHeight() * 0.7D, 0);
+        Vec3 dir = this.pendingOrbDir;
+        // Aim again at the target if it is still there, otherwise keep the direction chosen when the skill started
+        if (this.pendingOrbTarget != null && serverLevel.getEntity(this.pendingOrbTarget) instanceof LivingEntity t && t.isAlive()) {
+            dir = t.position().add(0, t.getEyeHeight() * 0.5D, 0).subtract(origin).normalize();
+        }
+        if (dir == null) return;
+        serverLevel.addFreshEntity(new ThunderOrbEntity(serverLevel, this, dir, (float) this.getMagicPower()));
     }
 
     // ------------------------------------------------------------------
@@ -956,7 +1235,6 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         if (this.hitCounter >= needed) {
             this.hasSpecialSkillAvailable = true;
             this.hitCounter = 0;
-            this.playSound(SoundEvents.PLAYER_LEVELUP, 1.5F, 1.5F);
         }
     }
 
@@ -967,6 +1245,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         // The bolt / projectile leaves the boss 0.35s after the animation starts (both forms)
         this.pendingBasicTicks = BASIC_ATTACK_DELAY_TICKS;
         this.pendingBasicTarget = target.getUUID();
+        this.basicRepositionPending = true; // once the animation is over: one step before the next attack
     }
 
     /** Fires the basic attack (called {@link #BASIC_ATTACK_DELAY_TICKS} ticks after the animation started). */
@@ -1040,7 +1319,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
     private void executeEmpoweredBasicAttack(LivingEntity target) {
         this.hasEmpoweredBasicAttack = false;
         // Normal form plays attack_2, awaken form plays attack_3
-        this.triggerAnim("attack", this.isAwakened() ? "attack_3_awaken" : "attack_2");
+        this.playAttackAnim(this.isAwakened() ? "attack_3_awaken" : "attack_2", false); // empowered attack: normal speed
         this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 2.0F, 1.1F);
 
         this.empoweredWaveTimer = 12; // waves fire at timer 8, 4, 0
@@ -1134,14 +1413,37 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * Plays an animation on the "attack" controller. {@code fastBasic} = true only for the regular basic attack
+     * animations, which run at BASIC_ATTACK_SPEED; every other animation (skills, ultimate, empowered attack) plays
+     * at its normal speed. The flag is synced before the trigger so the client uses the right speed from frame 1.
+     */
+    private void playAttackAnim(String animation, boolean fastBasic) {
+        this.entityData.set(DATA_FAST_ATTACK_ANIM, fastBasic);
+        this.triggerAnim("attack", animation);
+    }
+
+    /** Client side: speed multiplier of the "attack" controller (read by its animation speed handler). */
+    private double getAttackAnimSpeed() {
+        return this.entityData.get(DATA_FAST_ATTACK_ANIM) ? BASIC_ATTACK_SPEED : 1.0D;
+    }
+
     public void startAttackAnimation() {
         if (!this.level().isClientSide()) {
-            int attackId = this.random.nextInt(3);
-            if (attackId == this.lastBasicAttackAnim) {
-                attackId = (attackId + 1 + this.random.nextInt(2)) % 3;
+            int attackId;
+            if (this.isAwakened()) {
+                // Awaken form: basic attacks only use attack_1_awaken and attack_2_awaken (attack_3_awaken is the
+                // empowered attack), alternating
+                attackId = this.lastBasicAttackAnim == 0 ? 1 : 0;
+            } else {
+                attackId = this.random.nextInt(3);
+                if (attackId == this.lastBasicAttackAnim) {
+                    attackId = (attackId + 1 + this.random.nextInt(2)) % 3;
+                }
             }
             this.lastBasicAttackAnim = attackId;
-            this.triggerAnim("attack", "attack_" + (attackId + 1) + (this.isAwakened() ? "_awaken" : ""));
+            this.playAttackAnim("attack_" + (attackId + 1) + (this.isAwakened() ? "_awaken" : ""), true);
+            this.basicAnimLock = BASIC_ATTACK_ANIM_TICKS; // the next basic attack waits for this animation to end
         }
     }
 
@@ -1195,7 +1497,7 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
         }));
 
         // Combat / action attack controller with all animations
-        controllers.add(new AnimationController<>(this, "attack", 5, state -> PlayState.STOP)
+        AnimationController<BoltBaronEntity> attackController = new AnimationController<>(this, "attack", 5, state -> PlayState.STOP)
                 .triggerableAnim("attack_1", ATTACK_1_ANIM)
                 .triggerableAnim("attack_2", ATTACK_2_ANIM)
                 .triggerableAnim("attack_3", ATTACK_3_ANIM)
@@ -1206,7 +1508,10 @@ public class BoltBaronEntity extends Monster implements GeoEntity {
                 .triggerableAnim("dash_awaken", DASH_AWAKEN_ANIM)
                 .triggerableAnim("blast", BLAST_ANIM)
                 .triggerableAnim("ultimate", ULTIMATE_ANIM)
-                .triggerableAnim("ultimate_end", ULTIMATE_END_ANIM));
+                .triggerableAnim("ultimate_end", ULTIMATE_END_ANIM);
+        // Basic attack animations play at BASIC_ATTACK_SPEED (the flag is false for every other animation)
+        attackController.setAnimationSpeedHandler(boss -> boss.getAttackAnimSpeed());
+        controllers.add(attackController);
     }
 
     @Override
