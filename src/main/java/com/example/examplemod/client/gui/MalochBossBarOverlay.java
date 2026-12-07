@@ -34,6 +34,7 @@ public class MalochBossBarOverlay implements IGuiOverlay {
     private static final int BAR_W = 178;
     private static final int BG_V = 30;
     private static final int HP_V = 35;
+    private static final int SHIELD_V = 40; // the white strip: the shield
     private static final int BAR_H = 5;
 
     /** Distance from the top of the screen to the top of the 256x64 canvas. */
@@ -67,6 +68,15 @@ public class MalochBossBarOverlay implements IGuiOverlay {
         int hpWidth = Mth.clamp(Mth.ceil(BAR_W * health / maxHealth), 0, BAR_W);
         if (hpWidth > 0) {
             g.blit(BASE, x + BAR_U, y + BG_V, BAR_U, HP_V, hpWidth, BAR_H, TEX_W, TEX_H);
+        }
+
+        // 2b) the shield of the souls: the white strip of maloch_base.png (y 40), drawn from the end of the health to
+        // the right (or against the right edge of the bar when there is no room left)
+        float shield = boss.getSoulShield();
+        if (shield > 0.0F) {
+            int shieldWidth = Mth.clamp(Mth.ceil(BAR_W * shield / maxHealth), 1, BAR_W);
+            int start = Math.min(hpWidth, BAR_W - shieldWidth);
+            g.blit(BASE, x + BAR_U + start, y + BG_V, BAR_U + start, SHIELD_V, shieldWidth, BAR_H, TEX_W, TEX_H);
         }
 
         // 3) frame on top

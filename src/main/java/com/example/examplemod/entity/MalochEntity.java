@@ -48,6 +48,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
@@ -74,8 +76,12 @@ import java.util.UUID;
  *   leaps at 0.5s (the target's position is locked, max 40 blocks away, a warning ring shows the domain's size),
  *   flies there through the blocks and dives straight down onto the ground. There it creates a 16 block domain (6s)
  *   that launches the enemies in it up and, once per enemy, hurts (3), slows (Slowness III 2s) and heals the boss 8%
- *   (max 5). It may walk again at ~1.88s and at ~2.08s does a 360 degree slash 13 (+280% attack) like the demon cleave.
+ *   (max 5). It may walk again at ~1.88s and at ~2.08s does a 360 degree slash 13 (+250% attack) like the demon cleave.
  *   Cast after a demon cleave when the demon state is off.
+ * - Skill "souleater" (7s cooldown, 1.25s animation): at 0.5s it sucks the souls of everything in a funnel in front of it
+ *   (14 blocks long, 3 blocks wide at the boss and 9 at the far end): 2 (+40% attack) damage (true damage in the demon
+ *   state), Slowness II for 3s, and every soul gives it a shield of 7% max health (up to 3 stacks, 5s). Every second
+ *   25% of the shield melts into healing at a 50% rate.
  * - Skill "sweep": a slash that hits everything in the HALF circle (12 blocks) in front of it, 140 (+300% attack) damage,
  *   5s cooldown. If the slash hits at least one target, the boss enters the DEMON STATE for 8 seconds: an icon shows
  *   above its head, every damage it deals is true damage (valor_items:true_damage) and every basic attack it lands
@@ -93,6 +99,7 @@ public class MalochEntity extends Monster implements GeoEntity {
     public static final double MOVEMENT_SPEED = 0.42D; // same as the Bolt Baron
 
     private static final ResourceLocation MAGIC_SHIELD_ID = new ResourceLocation("valor_items", "magic_armor");
+    private static final ResourceLocation SHIELD_ID = new ResourceLocation("valor_items", "shield");
     private static final ResourceLocation TRUE_DAMAGE_ID = new ResourceLocation("valor_items", "true_damage");
 
     // ------------------------------------------------------------------ basic attack
@@ -139,6 +146,29 @@ public class MalochEntity extends Monster implements GeoEntity {
     private static final int SWEEP_HIT_TICKS = ATTACK_BLEND_TICKS + 13;
     private static final int SWEEP_AREA_TICKS = SWEEP_HIT_TICKS + 6; // until the demons_cleave slash (6 ticks) is over
 
+    // ------------------------------------------------------------------ souleater skill
+    /** Souleater: sucks the souls of everything in a funnel in front of the boss (3 blocks wide close, 9 at the far end). */
+    private static final double SOULEATER_RANGE = 14.0D;
+    private static final double SOULEATER_NEAR_WIDTH = 3.0D;
+    private static final double SOULEATER_FAR_WIDTH = 9.0D;
+    private static final double SOULEATER_BELOW = 2.0D; // blocks under the boss that are still in the funnel
+    /** Blocks above the boss that are still in the funnel: 6 close to it, 14 at the far end (like the width, it grows). */
+    private static final double SOULEATER_NEAR_ABOVE = 6.0D;
+    private static final double SOULEATER_FAR_ABOVE = 14.0D;
+    private static final int SOULEATER_COOLDOWN_TICKS = 140; // 7s
+    private static final double SOULEATER_BASE_DAMAGE = 2.0D; // damage = 2 + 40% attack
+    private static final double SOULEATER_ATTACK_RATIO = 0.4D;
+    private static final int SOULEATER_SLOW_TICKS = 60; // 3s
+    private static final int SOULEATER_SLOW_AMPLIFIER = 1; // Slowness II
+    private static final float SOULEATER_SHIELD_PERCENT = 0.07F; // of the max health, per soul
+    private static final int SOULEATER_SHIELD_MAX_STACKS = 3;
+    private static final int SOULEATER_SHIELD_TICKS = 100; // 5s
+    private static final float SOULEATER_CONVERT_PERCENT = 0.25F; // of the shield, every second ...
+    private static final float SOULEATER_CONVERT_HEAL_RATIO = 0.5F; // ... becomes this much healing
+    // souleater animation: 1.25s = 25 ticks, the arms are wide open and the mouth open from 0.5s: the souls are taken then
+    private static final int SOULEATER_ANIM_TICKS = ATTACK_BLEND_TICKS + 25;
+    private static final int SOULEATER_HIT_TICKS = ATTACK_BLEND_TICKS + 4; // the souls are taken 0.2s after the skill starts
+
     // ------------------------------------------------------------------ ultimate
     private static final double ULTIMATE_RADIUS = 16.0D; // blocks: the domain and the 360 degree slash
     private static final int ULTIMATE_COOLDOWN_TICKS = 800; // 40s
@@ -152,16 +182,17 @@ public class MalochEntity extends Monster implements GeoEntity {
     private static final int ULTIMATE_SLASH_TICK = ATTACK_BLEND_TICKS + 42; // ~2.08s: 360 degree slash (0.45s after landing, as before)
     private static final int ULTIMATE_ANIM_TICKS = ATTACK_BLEND_TICKS + 53; // 2.625s
     private static final double ULTIMATE_MAX_DISTANCE = 40.0D; // the farthest the boss can fly to
-    private static final double ULTIMATE_SLASH_BASE_DAMAGE = 13.0D; // damage = 13 + 280% attack
-    private static final double ULTIMATE_SLASH_ATTACK_RATIO = 2.8D;
+    private static final double ULTIMATE_SLASH_BASE_DAMAGE = 13.0D; // damage = 13 + 250% attack (Doomfall max level)
+    private static final double ULTIMATE_SLASH_ATTACK_RATIO = 2.5D;
     // The domain: first touch only = 3 damage + Slowness III for 2s + 8% heal (max 5 enemies), lasts 6s
     private static final int DOMAIN_TICKS = 120; // 6s
-    private static final double DOMAIN_ARMOR_BONUS = 50.0D; // armor and magic armor gained while the domain is open
+    private static final double DOMAIN_ARMOR_BONUS = 30.0D; // armor and magic armor gained while the domain is open
     private static final UUID DOMAIN_ARMOR_ID = UUID.fromString("5b0c7c3e-8d52-4c1a-9a4e-3f6d2a1e7b90");
     private static final UUID DOMAIN_MAGIC_ARMOR_ID = UUID.fromString("a1f4d6c2-37b8-4e59-b0d3-9c2e5f8a6d14");
     private static final double DOMAIN_HEIGHT_BELOW = 3.0D; // blocks under / above the domain's floor that still touch it
     private static final double DOMAIN_HEIGHT_ABOVE = 4.0D;
-    private static final float DOMAIN_TOUCH_DAMAGE = 3.0F;
+    private static final float DOMAIN_TOUCH_DAMAGE = 3.0F; // + 60% attack
+    private static final double DOMAIN_TOUCH_ATTACK_RATIO = 0.6D;
     private static final int DOMAIN_SLOW_TICKS = 40; // 2s
     private static final int DOMAIN_SLOW_AMPLIFIER = 2; // Slowness III
     private static final int DOMAIN_AIRBORNE_TICKS = 26; // Airborne effect: about 1.3s in the air (about 7 blocks high)
@@ -177,6 +208,14 @@ public class MalochEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_DEMON_TICKS =
             SynchedEntityData.defineId(MalochEntity.class, EntityDataSerializers.INT);
 
+    /** Synced: the shield the Souleater souls gave (drawn on the boss bar). */
+    private static final EntityDataAccessor<Float> DATA_SOUL_SHIELD =
+            SynchedEntityData.defineId(MalochEntity.class, EntityDataSerializers.FLOAT);
+
+    /** Synced: ticks since the ultimate started (-1 = not casting), so the client knows where the model is in the air. */
+    private static final EntityDataAccessor<Integer> DATA_ULTIMATE_TICKS =
+            SynchedEntityData.defineId(MalochEntity.class, EntityDataSerializers.INT);
+
     // ------------------------------------------------------------------ animations
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("walk");
@@ -184,17 +223,22 @@ public class MalochEntity extends Monster implements GeoEntity {
     private static final RawAnimation ATTACK_2_ANIM = RawAnimation.begin().thenPlay("attack_2");
     private static final RawAnimation ATTACK_3_ANIM = RawAnimation.begin().thenPlay("attack_3");
     private static final RawAnimation SWEEP_ANIM = RawAnimation.begin().thenPlay("sweep");
+    private static final RawAnimation SOULEATER_ANIM = RawAnimation.begin().thenPlay("souleater");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private static final RawAnimation ULTIMATE_ANIM = RawAnimation.begin().thenPlay("ultimate");
 
-    private enum Action { NONE, BASIC, SWEEP }
+    private enum Action { NONE, BASIC, SWEEP, SOULEATER }
 
     // ------------------------------------------------------------------ state
     private int basicCooldown = 0;
     private int sweepCooldown = 0;
     private int ultimateCooldown = 0;
+    private int souleaterCooldown = 0;
+    private float soulShield = 0.0F; // the shield (absorption) the souls gave, it melts into healing
+    private int soulShieldTicks = 0;
+    private int soulShieldTimer = 0;
     private int ultimateTicks = -1; // ticks since the ultimate started, -1 = not casting
     private Vec3 ultimateStart = Vec3.ZERO; // where the boss took off
     private Vec3 ultimateDest = Vec3.ZERO; // where it lands (and where the domain appears)
@@ -244,6 +288,11 @@ public class MalochEntity extends Monster implements GeoEntity {
         if (magicShield != null) {
             builder.add(magicShield, MAGIC_ARMOR);
         }
+        // The shield of the souls is valor_items:shield too (starts at 0)
+        Attribute shield = ForgeRegistries.ATTRIBUTES.getValue(SHIELD_ID);
+        if (shield != null) {
+            builder.add(shield, 0.0D);
+        }
         return builder;
     }
 
@@ -273,11 +322,41 @@ public class MalochEntity extends Monster implements GeoEntity {
         super.defineSynchedData();
         this.entityData.define(DATA_DEMON_STATE, false);
         this.entityData.define(DATA_DEMON_TICKS, 0);
+        this.entityData.define(DATA_SOUL_SHIELD, 0.0F);
+        this.entityData.define(DATA_ULTIMATE_TICKS, -1);
     }
 
     /** Ticks left of the demon state (synced, readable on both sides). */
     public int getDemonStateTicks() {
         return this.entityData.get(DATA_DEMON_TICKS);
+    }
+
+    /** The shield of the souls (synced, readable on both sides). */
+    public float getSoulShield() {
+        return this.entityData.get(DATA_SOUL_SHIELD);
+    }
+
+    /**
+     * How high the model is over the entity during the ultimate (blocks), read from the keyframes of the root bone of the
+     * "ultimate" animation (the entity itself stays on the ground, only the model flies). 0 when not casting.
+     */
+    public double getUltimateModelLift(float partialTick) {
+        int ticks = this.entityData.get(DATA_ULTIMATE_TICKS);
+        if (ticks < 0) return 0.0D;
+        double t = (ticks + partialTick - ATTACK_BLEND_TICKS) / 20.0D; // seconds of the animation
+        // root position y (pixels): time -> value
+        double[][] keys = {{0.0, 0}, {0.25, -4}, {0.5, -4}, {1.0, 384}, {1.25, 384}, {1.625, -1}, {1.75, 0}};
+        if (t <= keys[0][0]) return keys[0][1] / 16.0D;
+        for (int i = 1; i < keys.length; i++) {
+            if (t <= keys[i][0]) {
+                double k = (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+                if (i == 5) { // the dive (1.25s -> 1.625s) is easeInBack
+                    k = 2.70158D * k * k * k - 1.70158D * k * k;
+                }
+                return (keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * k) / 16.0D;
+            }
+        }
+        return 0.0D;
     }
 
     /** True while the boss is in the demon state (synced, readable on both sides). */
@@ -314,13 +393,27 @@ public class MalochEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide() || !this.isAlive()) {
+        if (this.level().isClientSide()) {
+            // The souls of the shield circle around the boss (client only)
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.example.examplemod.client.SoulOrbitClient.update(this));
+            return;
+        }
+        if (!this.isAlive()) {
             return;
         }
 
         if (this.basicCooldown > 0) this.basicCooldown--;
         if (this.sweepCooldown > 0) this.sweepCooldown--;
         if (this.ultimateCooldown > 0) this.ultimateCooldown--;
+        if (this.souleaterCooldown > 0) this.souleaterCooldown--;
+        this.tickSoulShield();
+        this.entityData.set(DATA_SOUL_SHIELD, this.soulShield);
+        this.entityData.set(DATA_ULTIMATE_TICKS, this.ultimateTicks);
+        Attribute shieldAttribute = ForgeRegistries.ATTRIBUTES.getValue(SHIELD_ID);
+        if (shieldAttribute != null && this.getAttributes().hasAttribute(shieldAttribute)
+                && this.getAttribute(shieldAttribute).getBaseValue() != this.soulShield) {
+            this.getAttribute(shieldAttribute).setBaseValue(this.soulShield); // kept in step with the shield
+        }
         if (this.actionLock > 0) this.actionLock--;
         if (this.demonStateTicks > 0) this.demonStateTicks--;
         this.entityData.set(DATA_DEMON_STATE, this.demonStateTicks > 0);
@@ -380,6 +473,9 @@ public class MalochEntity extends Monster implements GeoEntity {
         if (this.sweepCooldown <= 0 && dist <= SWEEP_RADIUS) {
             this.getNavigation().stop();
             this.startSweep();
+        } else if (this.souleaterCooldown <= 0 && dist <= SOULEATER_RANGE) {
+            this.getNavigation().stop();
+            this.startSouleater();
         } else if (dist <= BASIC_RANGE) {
             this.getNavigation().stop();
             if (this.basicCooldown <= 0) {
@@ -440,6 +536,92 @@ public class MalochEntity extends Monster implements GeoEntity {
         }
     }
 
+    private void startSouleater() {
+        this.triggerAnim("attack", "souleater");
+        this.souleaterCooldown = SOULEATER_COOLDOWN_TICKS;
+        this.actionLock = SOULEATER_ANIM_TICKS;
+        this.hitTimer = SOULEATER_HIT_TICKS;
+        this.pendingAction = Action.SOULEATER;
+        this.pendingTarget = null;
+        this.playSound(ModSounds.MALOCH_SOULEATER.get(), 3.0F, 1.0F); // the skill starts
+    }
+
+    /** Half of the width of the funnel at this distance in front of the boss: 1.5 blocks at the boss, 4.5 at 14 blocks. */
+    private static double souleaterHalfWidth(double forward) {
+        double t = Mth.clamp(forward / SOULEATER_RANGE, 0.0D, 1.0D);
+        return (SOULEATER_NEAR_WIDTH + (SOULEATER_FAR_WIDTH - SOULEATER_NEAR_WIDTH) * t) / 2.0D;
+    }
+
+    private static double souleaterAbove(double forward) {
+        double t = Mth.clamp(forward / SOULEATER_RANGE, 0.0D, 1.0D);
+        return SOULEATER_NEAR_ABOVE + (SOULEATER_FAR_ABOVE - SOULEATER_NEAR_ABOVE) * t;
+    }
+
+    /** The souls of everything in the funnel are taken: damage, Slowness II, and a shield per soul. */
+    private void resolveSouleater(ServerLevel level) {
+        double yaw = this.getYRot() * Mth.DEG_TO_RAD;
+        double fx = -Math.sin(yaw);
+        double fz = Math.cos(yaw);
+        AABB box = this.getBoundingBox().inflate(SOULEATER_RANGE, 0.0D, SOULEATER_RANGE)
+                .expandTowards(0.0D, SOULEATER_FAR_ABOVE, 0.0D).expandTowards(0.0D, -SOULEATER_BELOW, 0.0D);
+        List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
+            if (!this.isValidEnemy(e)) return false;
+            double dx = e.getX() - this.getX();
+            double dz = e.getZ() - this.getZ();
+            double forward = dx * fx + dz * fz;
+            double side = Math.abs(dx * -fz + dz * fx);
+            if (forward < 0.0D || forward > SOULEATER_RANGE) return false;
+            double dy = e.getY() - this.getY();
+            return side <= souleaterHalfWidth(forward) + e.getBbWidth() / 2.0D && dy >= -SOULEATER_BELOW && dy <= souleaterAbove(forward);
+        });
+        float damage = (float) (SOULEATER_BASE_DAMAGE + this.getAttributeValue(Attributes.ATTACK_DAMAGE) * SOULEATER_ATTACK_RATIO);
+        // The mouth (worked out from the model and the souleater animation: ~1.8 blocks in front of the feet, ~3.6 up).
+        // The model turns with the body, not with the head, so the body's yaw gives the direction.
+        double bodyYaw = this.yBodyRot * Mth.DEG_TO_RAD;
+        Vec3 mouth = this.position().add(-Math.sin(bodyYaw) * 1.8D, 3.6D, Math.cos(bodyYaw) * 1.8D);
+        int souls = 0;
+        for (LivingEntity victim : victims) {
+            if (this.dealDamage(victim, damage, false)) {
+                souls++;
+            }
+            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SOULEATER_SLOW_TICKS, SOULEATER_SLOW_AMPLIFIER,
+                    false, false, true));
+            // The soul flies from the target to the boss's mouth as arcing trails (the client picks a random arc for each)
+            Vec3 from = victim.position().add(0.0D, victim.getBbHeight() * 0.5D, 0.0D);
+            Vec3 way = mouth.subtract(from); // the particle reads end = start + this vector
+            level.sendParticles(ModParticles.SOUL_TRAIL_PARTICLE.get(), from.x, from.y, from.z, 0, way.x, way.y, way.z, 1.0D);
+        }
+        if (souls > 0) {
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MALOCH_SOULEATER_HIT.get(), SoundSource.HOSTILE, 3.0F, 1.0F);
+            float max = this.getMaxHealth();
+            this.soulShield = Math.min(max * SOULEATER_SHIELD_PERCENT * SOULEATER_SHIELD_MAX_STACKS,
+                    this.soulShield + max * SOULEATER_SHIELD_PERCENT * souls);
+            this.soulShieldTicks = SOULEATER_SHIELD_TICKS; // every soul renews the 5s
+            this.setAbsorptionAmount(this.soulShield);
+        }
+    }
+
+    /** Every second 25% of the shield turns into healing (50% of what melted), the rest goes away after 5s. */
+    private void tickSoulShield() {
+        if (this.soulShield <= 0.0F) {
+            this.soulShieldTimer = 0;
+            return;
+        }
+        this.soulShield = Math.min(this.soulShield, this.getAbsorptionAmount()); // hits eat the shield first
+        if (this.soulShield <= 0.0F || --this.soulShieldTicks <= 0) {
+            this.soulShield = 0.0F;
+            this.setAbsorptionAmount(0.0F);
+            return;
+        }
+        if (++this.soulShieldTimer >= 20) {
+            this.soulShieldTimer = 0;
+            float melted = this.soulShield * SOULEATER_CONVERT_PERCENT;
+            this.soulShield -= melted;
+            this.setAbsorptionAmount(this.soulShield);
+            this.heal(melted * SOULEATER_CONVERT_HEAL_RATIO);
+        }
+    }
+
     private void resolveAction() {
         Action action = this.pendingAction;
         this.pendingAction = Action.NONE;
@@ -450,6 +632,8 @@ public class MalochEntity extends Monster implements GeoEntity {
             this.resolveBasicAttack(serverLevel);
         } else if (action == Action.SWEEP) {
             this.resolveSweep(serverLevel);
+        } else if (action == Action.SOULEATER) {
+            this.resolveSouleater(serverLevel);
         }
     }
 
@@ -722,7 +906,7 @@ public class MalochEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** +50 armor and +50 magic armor (valor_items:magic_armor) while the domain is open, removed when it closes. */
+    /** +30 armor and +30 magic armor (valor_items:magic_armor) while the domain is open, removed when it closes. */
     private void setDomainArmor(boolean on) {
         this.setBonus(Attributes.ARMOR, DOMAIN_ARMOR_ID, "Maloch domain armor", on);
         Attribute magicShield = ForgeRegistries.ATTRIBUTES.getValue(MAGIC_SHIELD_ID);
@@ -758,7 +942,8 @@ public class MalochEntity extends Monster implements GeoEntity {
     /** First touch of the domain: 3 damage (true damage in the demon state), Slowness III for 2s, heals the boss 8%. */
     private void touchDomain(LivingEntity enemy) {
         if (!this.domainTouched.add(enemy.getUUID())) return;
-        boolean damaged = this.dealDamage(enemy, DOMAIN_TOUCH_DAMAGE, false);
+        boolean damaged = this.dealDamage(enemy, (float) (DOMAIN_TOUCH_DAMAGE
+                + this.getAttributeValue(Attributes.ATTACK_DAMAGE) * DOMAIN_TOUCH_ATTACK_RATIO), false);
         enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DOMAIN_SLOW_TICKS, DOMAIN_SLOW_AMPLIFIER,
                 false, false, true) /* no smoke particles, the icon stays */);
         if (damaged && this.domainHealed < SWEEP_DEMON_HEAL_MAX_TARGETS) {
@@ -873,6 +1058,7 @@ public class MalochEntity extends Monster implements GeoEntity {
                 .triggerableAnim("attack_2", ATTACK_2_ANIM)
                 .triggerableAnim("attack_3", ATTACK_3_ANIM)
                 .triggerableAnim("sweep", SWEEP_ANIM)
+                .triggerableAnim("souleater", SOULEATER_ANIM)
                 .triggerableAnim("ultimate", ULTIMATE_ANIM));
     }
 

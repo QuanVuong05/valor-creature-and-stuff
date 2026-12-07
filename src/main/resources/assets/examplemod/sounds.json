@@ -33,5 +33,50 @@
         "name": "examplemod:maloch_ultimate"
       }
     ]
+  },
+  "weapons_skill_hover": {
+    "sounds": [
+      {
+        "name": "examplemod:weapons_skill_hover"
+      }
+    ]
+  },
+  "weapons_skill_select": {
+    "sounds": [
+      {
+        "name": "examplemod:weapons_skill_select"
+      }
+    ]
+  },
+  "weapons_skill_upgrade": {
+    "sounds": [
+      {
+        "name": "examplemod:weapons_skill_upgrade_1"
+      },
+      {
+        "name": "examplemod:weapons_skill_upgrade_2"
+      }
+    ]
+  },
+  "weapons_skills_cant_upgrade": {
+    "sounds": [
+      {
+        "name": "examplemod:weapons_skills_cant_upgrade"
+      }
+    ]
+  },
+  "maloch_souleater": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_souleater"
+      }
+    ]
+  },
+  "maloch_souleater_hit": {
+    "sounds": [
+      {
+        "name": "examplemod:maloch_souleater_hit"
+      }
+    ]
   }
 }

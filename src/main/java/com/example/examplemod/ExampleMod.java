@@ -2,7 +2,9 @@ package com.example.examplemod;
 
 import com.mojang.logging.LogUtils;
 import com.example.examplemod.client.gui.BoltBaronBossBarOverlay;
+import com.example.examplemod.client.gui.DemonsCleaveSkillOverlay;
 import com.example.examplemod.client.gui.MalochBossBarOverlay;
+import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.client.particle.DemonShockwaveParticle;
 import com.example.examplemod.client.particle.DomainAuraParticle;
 import com.example.examplemod.client.particle.DomainShockwaveParticle;
@@ -18,6 +20,9 @@ import com.example.examplemod.client.particle.MalochSlashParticle;
 import com.example.examplemod.client.particle.DustParticle;
 import com.example.examplemod.client.particle.DustTornadoParticle;
 import com.example.examplemod.client.particle.EyeSparkParticle;
+import com.example.examplemod.client.particle.SoulAbsorbRingParticle;
+import com.example.examplemod.client.particle.SoulOrbitParticle;
+import com.example.examplemod.client.particle.SoulTrailParticle;
 import com.example.examplemod.client.particle.UltimateAreaParticle;
 import com.example.examplemod.client.particle.ElectricAuraParticle;
 import com.example.examplemod.client.particle.ExplosionRingParticle;
@@ -34,6 +39,7 @@ import com.example.examplemod.client.renderer.ThunderOrbRenderer;
 import com.example.examplemod.entity.BoltBaronEntity;
 import com.example.examplemod.entity.MalochEntity;
 import com.example.examplemod.item.CustomSpawnEggItem;
+import com.example.examplemod.item.DemonsCleaveItem;
 import com.example.examplemod.init.ModEffects;
 import com.example.examplemod.init.ModSounds;
 import com.example.examplemod.init.ModEntities;
@@ -103,6 +109,9 @@ public class ExampleMod
     public static final RegistryObject<Item> MALOCH_SPAWN_EGG = ITEMS.register("maloch_spawn_egg",
             () -> new CustomSpawnEggItem(ModEntities.MALOCH, new Item.Properties()));
 
+    // Demon's Cleave: the weapon Maloch drops when it dies (data/examplemod/loot_tables/entities/maloch.json)
+    public static final RegistryObject<Item> DEMONS_CLEAVE = ITEMS.register("demons_cleave", DemonsCleaveItem::new);
+
     // Creates a creative tab with the id "examplemod:example_tab" for the example item, that is placed after the combat tab
     public static final RegistryObject<CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -111,6 +120,7 @@ public class ExampleMod
                 output.accept(EXAMPLE_ITEM.get()); // Add the example item to the tab. For your own tabs, this method is preferred over the event
                 output.accept(BOLT_BARON_SPAWN_EGG.get());
                 output.accept(MALOCH_SPAWN_EGG.get());
+                output.accept(DEMONS_CLEAVE.get());
             }).build());
 
     public ExampleMod()
@@ -149,6 +159,7 @@ public class ExampleMod
     {
         // Some common setup code
         LOGGER.info("HELLO FROM COMMON SETUP");
+        event.enqueueWork(ModNetwork::register);
 
         if (Config.logDirtBlock)
             LOGGER.info("DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));
@@ -218,6 +229,7 @@ public class ExampleMod
         {
             event.registerAboveAll("bolt_baron_boss_bar", new BoltBaronBossBarOverlay());
             event.registerAboveAll("maloch_boss_bar", new MalochBossBarOverlay());
+            event.registerAboveAll("demons_cleave_skill", new DemonsCleaveSkillOverlay());
         }
 
         @SubscribeEvent
@@ -253,6 +265,10 @@ public class ExampleMod
             event.registerSpriteSet(ModParticles.DUST_SMALL_PARTICLE.get(), DustParticle::small);
             event.registerSpriteSet(ModParticles.TORNADO_DUST_PARTICLE.get(), DustTornadoParticle.TornadoProvider::new);
             event.registerSpriteSet(ModParticles.EYE_SPARK_PARTICLE.get(), EyeSparkParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.SOUL_TRAIL_PARTICLE.get(), SoulTrailParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.SOUL_TRAIL_PLAYER_PARTICLE.get(), sprites -> new SoulTrailParticle.Provider(sprites, 0.7F));
+            event.registerSpriteSet(ModParticles.SOUL_ABSORB_RING_PARTICLE.get(), SoulAbsorbRingParticle.Provider::new);
+            event.registerSpriteSet(ModParticles.SOUL_ORBIT_PARTICLE.get(), SoulOrbitParticle.Provider::new);
             event.registerSpriteSet(ModParticles.ULTIMATE_AREA_PARTICLE.get(), UltimateAreaParticle.Provider::new);
             event.registerSpriteSet(ModParticles.ELECTRIC_AURA_PARTICLE.get(), ElectricAuraParticle.Provider::new);
             event.registerSpriteSet(ModParticles.THUNDER_LINE_CYAN_PARTICLE.get(), ThunderLineParticle::cyan);

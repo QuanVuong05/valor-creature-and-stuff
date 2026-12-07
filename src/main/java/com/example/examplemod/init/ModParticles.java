@@ -98,6 +98,19 @@ public class ModParticles {
     public static final RegistryObject<SimpleParticleType> EYE_SPARK_PARTICLE =
             PARTICLE_TYPES.register("eye_spark", () -> new SimpleParticleType(true));
 
+    public static final RegistryObject<SimpleParticleType> SOUL_TRAIL_PARTICLE =
+            PARTICLE_TYPES.register("soul_trail", () -> new SimpleParticleType(true));
+
+    /** Same trail, for the souls the player takes: the ring at the end is smaller. */
+    public static final RegistryObject<SimpleParticleType> SOUL_TRAIL_PLAYER_PARTICLE =
+            PARTICLE_TYPES.register("soul_trail_player", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> SOUL_ABSORB_RING_PARTICLE =
+            PARTICLE_TYPES.register("soul_absorb_ring", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<SimpleParticleType> SOUL_ORBIT_PARTICLE =
+            PARTICLE_TYPES.register("soul_orbit", () -> new SimpleParticleType(true));
+
     public static final RegistryObject<SimpleParticleType> ULTIMATE_AREA_PARTICLE =
             PARTICLE_TYPES.register("ultimate_area", () -> new SimpleParticleType(true));
 }

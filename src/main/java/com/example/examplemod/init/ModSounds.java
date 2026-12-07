@@ -22,6 +22,16 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> MALOCH_DEMONS_CLEAVE_HIT = register("maloch_demons_cleave_hit");
     /** Ultimate: the skill starts (7s). */
     public static final RegistryObject<SoundEvent> MALOCH_ULTIMATE = register("maloch_ultimate");
+    public static final RegistryObject<SoundEvent> MALOCH_SOULEATER = register("maloch_souleater");
+    public static final RegistryObject<SoundEvent> MALOCH_SOULEATER_HIT = register("maloch_souleater_hit");
+
+    /** Weapon screen: hovering a skill, selecting it, and the upgrade. */
+    public static final RegistryObject<SoundEvent> WEAPONS_SKILL_HOVER = register("weapons_skill_hover");
+    public static final RegistryObject<SoundEvent> WEAPONS_SKILL_SELECT = register("weapons_skill_select");
+    /** Upgrade button pressed without enough levels. */
+    public static final RegistryObject<SoundEvent> WEAPONS_SKILLS_CANT_UPGRADE = register("weapons_skills_cant_upgrade");
+    /** Upgrade: one of two variations (weapons_skill_upgrade_1 / _2), picked at random by sounds.json. */
+    public static final RegistryObject<SoundEvent> WEAPONS_SKILL_UPGRADE = register("weapons_skill_upgrade");
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name,
