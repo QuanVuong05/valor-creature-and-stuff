@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.VIRTUE_NECKLACE.get());
                         output.accept(ModItems.DAWNING_STAR.get());
                         output.accept(ModItems.BEAST_BLADE.get());
+                        output.accept(ModItems.RHEAS_BLESSING.get());
                         output.accept(ModItems.HOLY_OF_HOLIES.get());
                     })
                     .build());

@@ -18,6 +18,7 @@ import com.valorcns.items.item.FrostysRevengeItem;
 import com.valorcns.items.item.HecatesDiademItem;
 import com.valorcns.items.item.LonginusSpearItem;
 import com.valorcns.items.item.OrbOfTheMagiItem;
+import com.valorcns.items.item.RheasBlessingItem;
 import com.valorcns.items.item.VirtueNecklaceItem;
 import com.valorcns.items.item.HolyOfHoliesItem;
 import com.valorcns.items.item.GaiasStandardItem;
@@ -131,6 +132,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> BEAST_BLADE = ITEMS.register("beast_blade",
             () -> new BeastBladeItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> RHEAS_BLESSING = ITEMS.register("rheas_blessing",
+            () -> new RheasBlessingItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> HOLY_OF_HOLIES = ITEMS.register("holy_of_holies",
             () -> new HolyOfHoliesItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));

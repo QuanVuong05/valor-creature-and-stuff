@@ -21,7 +21,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
@@ -40,9 +39,9 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 /**
  * Chain Lightning, the unique passive of the Blitz Blade:
  * <ul>
- *   <li>every basic attack (melee, arrows, tridents) deals extra magic damage equal to a percentage of the hit;</li>
- *   <li>every 3rd basic attack also jumps from the target to the nearest enemy, then from that one to the next, up to 5 jumps, dealing magic damage
- *       equal to a (bigger) percentage of the hit to each of them.</li>
+ *   <li>every basic attack (melee, arrows, tridents) deals a little extra magic damage (0.45 at level 1, 0.87 at level 5);</li>
+ *   <li>every 3rd basic attack also strikes for more (15 at level 1, 43 at level 5) and the lightning jumps from the target
+ *       to the nearest enemy, then from that one to the next, up to 5 jumps, dealing the same magic damage to each of them.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = ValorItems.MODID)
@@ -115,12 +114,11 @@ public final class BlitzBladeEvents {
             return;
         }
 
-        // scales with the attack damage attribute of the player, not with the damage of the hit (so never a crit)
-        float attackDamage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         applying = true;
         try {
             // 1) extra magic damage on the target that was hit
-            dealMagicDamage(target, player, (float) (attackDamage * BlitzBladeItem.getBonusDamagePercent(level) / 100.0D));
+            // a flat amount for the level (never a crit)
+            dealMagicDamage(target, player, (float) BlitzBladeItem.getBonusDamage(level));
 
             // 2) every 3rd attack: the lightning jumps to other enemies
             // (3 attacks in a row; if the chain is still on cooldown when the 3rd attack lands, nothing happens
@@ -142,8 +140,7 @@ public final class BlitzBladeEvents {
                 tracker.hits = 0; // the 3 attacks are used up, also when the chain is still on cooldown
                 if (now - last >= BlitzBladeItem.CHAIN_COOLDOWN_TICKS) {
                     LAST_CHAIN_TIME.put(id, now);
-                    startChainLightning(target, player,
-                            (float) (attackDamage * BlitzBladeItem.getSpreadDamagePercent(level) / 100.0D));
+                    startChainLightning(target, player, (float) BlitzBladeItem.getSpreadDamage(level));
                 }
             }
         } finally {

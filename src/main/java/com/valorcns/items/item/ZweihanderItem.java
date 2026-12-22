@@ -9,7 +9,6 @@ import com.valorcns.items.relic.RelicAbility;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -24,8 +23,8 @@ import top.theillusivec4.curios.api.SlotResult;
  *
  * <p>Passive: +16 magic damage, +0.2 attack speed, +8% movement speed.
  * <p>Unique passive "Rapid Blade" (Cấp Nhận): basic attack hits give attack speed, stacking up to 2 times for 4 s.
- * <p>Unique passive "Twilight" (Thánh Quang): basic attacks deal additional magic damage (5 levels), with a short
- * cooldown (see ZweihanderEvents).
+ * <p>Unique passive "Twilight" (Thánh Quang): basic attacks deal additional magic damage (0.4 + 20% of the magic damage),
+ * cooldown 0.2s (see ZweihanderEvents). The relic cannot be upgraded.
  */
 public class ZweihanderItem extends ValorItem {
     public static final String SLOT_ID = "items";
@@ -35,8 +34,14 @@ public class ZweihanderItem extends ValorItem {
     /** Movement speed multiplier on the base value (MULTIPLY_BASE): 0.08 = +8%. */
     public static final double MOVEMENT_SPEED_BONUS = 0.08D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    // ---- Twilight ----
+    public static final double TWILIGHT_DAMAGE = 0.4D;
+    /** Percent of the magic damage of the wearer that is added to the damage. */
+    public static final double TWILIGHT_MAGIC_PERCENT = 20.0D;
+    public static final double TWILIGHT_COOLDOWN_SECONDS = 0.2D;
+
+    /** The relic cannot be upgraded: a single level, no level shown, no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public ZweihanderItem(Properties properties) {
         super(properties);
@@ -49,7 +54,7 @@ public class ZweihanderItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -71,13 +76,11 @@ public class ZweihanderItem extends ValorItem {
                 new RelicAbility(
                         Component.translatable("ability.valor_cns.zweihander.twilight.name"),
                         level -> Component.translatable("ability.valor_cns.zweihander.twilight.desc",
-                                DeathSickleItem.formatNumber(ValorConfig.twilightDamage(level)),
-                                DeathSickleItem.formatNumber(ValorConfig.twilightMagicPercent()) + "%",
-                                DeathSickleItem.formatNumber(ValorConfig.twilightCooldownSeconds())),
-                        true,
-                        level -> List.of(Component.translatable("ability.valor_cns.zweihander.twilight.change",
-                                DeathSickleItem.formatNumber(ValorConfig.twilightDamage(level)),
-                                DeathSickleItem.formatNumber(ValorConfig.twilightDamage(level + 1))))));
+                                DeathSickleItem.formatNumber(TWILIGHT_DAMAGE),
+                                DeathSickleItem.formatNumber(TWILIGHT_MAGIC_PERCENT) + "%",
+                                DeathSickleItem.formatNumber(TWILIGHT_COOLDOWN_SECONDS)),
+                        false,
+                        level -> List.of()));
     }
 
     @Override

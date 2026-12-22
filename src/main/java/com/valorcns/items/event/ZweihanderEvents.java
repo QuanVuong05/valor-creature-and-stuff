@@ -68,13 +68,13 @@ public final class ZweihanderEvents {
             return;
         }
         var magic = player.getAttribute(ModAttributes.MAGIC_DAMAGE.get());
-        double damage = ValorConfig.twilightDamage(level)
-                + (magic == null ? 0.0D : magic.getValue()) * ValorConfig.twilightMagicPercent() / 100.0D;
+        double damage = ZweihanderItem.TWILIGHT_DAMAGE
+                + (magic == null ? 0.0D : magic.getValue()) * ZweihanderItem.TWILIGHT_MAGIC_PERCENT / 100.0D;
         if (damage <= 0.0D) {
             return;
         }
         data.putLong(TWILIGHT_CD_TAG,
-                now + Math.max(0, (int) Math.round(ValorConfig.twilightCooldownSeconds() * 20.0D)));
+                now + Math.max(0, (int) Math.round(ZweihanderItem.TWILIGHT_COOLDOWN_SECONDS * 20.0D)));
         BlitzBladeEvents.dealMagicDamage(target, player, (float) damage, true);
     }
 

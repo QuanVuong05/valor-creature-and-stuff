@@ -8,7 +8,6 @@ import com.valorcns.items.relic.RelicAbility;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,8 +32,8 @@ public class OdinsWillItem extends ValorItem {
     public static final double MOVEMENT_SPEED_BONUS = 0.05D;
     public static final double ATTACK_DAMAGE_BONUS = 3.0D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level (the values of level 1 are used), no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public OdinsWillItem(Properties properties) {
         super(properties);
@@ -47,7 +46,7 @@ public class OdinsWillItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -68,14 +67,8 @@ public class OdinsWillItem extends ValorItem {
                         percent(ValorConfig.adrenalineDamagePercent(level)),
                         ValorConfig.adrenalineMaxStacks(),
                         DeathSickleItem.formatNumber(ValorConfig.adrenalineSeconds())),
-                true,
-                level -> List.of(
-                        Component.translatable("ability.valor_cns.odins_will.adrenaline.change_speed",
-                                percent(ValorConfig.adrenalineSpeedPercent(level)),
-                                percent(ValorConfig.adrenalineSpeedPercent(level + 1))),
-                        Component.translatable("ability.valor_cns.odins_will.adrenaline.change_damage",
-                                percent(ValorConfig.adrenalineDamagePercent(level)),
-                                percent(ValorConfig.adrenalineDamagePercent(level + 1))))));
+                false,
+                level -> List.of()));
     }
 
     @Override

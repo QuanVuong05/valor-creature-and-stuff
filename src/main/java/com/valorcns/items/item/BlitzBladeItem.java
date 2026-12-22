@@ -21,8 +21,9 @@ import top.theillusivec4.curios.api.SlotContext;
  * Blitz Blade - relic for the "items" Curios slot.
  *
  * <p>Passive: +0.35 attack speed and +8% movement speed.
- * <p>Unique passive "Chain Lightning" (5 levels): every basic attack, melee or ranged,
- * deals extra magic damage (vanilla magic damage type) equal to a percentage of the damage of that hit.
+ * <p>Unique passive "Chain Lightning" (Chớp Giật, 5 levels): every basic attack, melee or ranged, deals a little extra
+ * magic damage; every 3rd one also strikes for more and the lightning jumps to the enemies around. The damage is a flat
+ * number per level (0.45 / 15 at level 1, 0.87 / 43 at level 5).
  */
 public class BlitzBladeItem extends ValorItem {
     public static final String SLOT_ID = "items";
@@ -32,10 +33,10 @@ public class BlitzBladeItem extends ValorItem {
     /** Movement speed multiplier on the base value (MULTIPLY_BASE): 0.08 = +8%. */
     public static final double MOVEMENT_SPEED_BONUS = 0.08D;
 
-    /** Extra magic damage on the target, in percent of the damage of the hit, for levels 1..5. */
-    private static final double[] BONUS_DAMAGE_PERCENT = {5.0, 6.25, 7.5, 8.75, 10.0};
-    /** Magic damage dealt to each secondary target every 3rd attack, in percent of the damage of the hit. */
-    private static final double[] SPREAD_DAMAGE_PERCENT = {15.0, 18.75, 22.5, 26.25, 30.0};
+    /** Extra magic damage of every basic attack, for levels 1..5. */
+    private static final double[] BONUS_DAMAGE = {0.45D, 0.555D, 0.66D, 0.765D, 0.87D};
+    /** Magic damage of the chain lightning (the 3rd attack, and every enemy it jumps to), for levels 1..5. */
+    private static final double[] SPREAD_DAMAGE = {15.0D, 22.0D, 29.0D, 36.0D, 43.0D};
     /** Cooldown of the chain, in ticks (6 ticks = 0.3 seconds). */
     public static final int CHAIN_COOLDOWN_TICKS = 6;
     /** Experience levels to upgrade from level 1->2, 2->3, 3->4, 4->5. */
@@ -47,7 +48,7 @@ public class BlitzBladeItem extends ValorItem {
 
     @Override
     public int getMaxLevel() {
-        return BONUS_DAMAGE_PERCENT.length;
+        return BONUS_DAMAGE.length;
     }
 
     @Override
@@ -60,17 +61,12 @@ public class BlitzBladeItem extends ValorItem {
         return SLOT_ID;
     }
 
-    /** 5.0 -> "5%", 6.25 -> "6.25%". */
-    private static String formatPercent(double value) {
-        return (value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value)) + "%";
+    public static double getBonusDamage(int level) {
+        return BONUS_DAMAGE[Mth.clamp(level, 1, BONUS_DAMAGE.length) - 1];
     }
 
-    public static double getBonusDamagePercent(int level) {
-        return BONUS_DAMAGE_PERCENT[Mth.clamp(level, 1, BONUS_DAMAGE_PERCENT.length) - 1];
-    }
-
-    public static double getSpreadDamagePercent(int level) {
-        return SPREAD_DAMAGE_PERCENT[Mth.clamp(level, 1, SPREAD_DAMAGE_PERCENT.length) - 1];
+    public static double getSpreadDamage(int level) {
+        return SPREAD_DAMAGE[Mth.clamp(level, 1, SPREAD_DAMAGE.length) - 1];
     }
 
     @Override
@@ -79,16 +75,17 @@ public class BlitzBladeItem extends ValorItem {
                 new RelicAbility(
                         Component.translatable("ability.valor_cns.blitz_blade.chain_lightning.name"),
                         level -> Component.translatable("ability.valor_cns.blitz_blade.chain_lightning.desc",
-                                formatPercent(getBonusDamagePercent(level)), formatPercent(getSpreadDamagePercent(level)),
-                                CHAIN_COOLDOWN_TICKS / 20.0D),
+                                DeathSickleItem.formatNumber(getBonusDamage(level)),
+                                DeathSickleItem.formatNumber(getSpreadDamage(level)),
+                                DeathSickleItem.formatNumber(CHAIN_COOLDOWN_TICKS / 20.0D)),
                         true,
                         level -> List.of(
                                 Component.translatable("ability.valor_cns.blitz_blade.chain_lightning.change.bonus",
-                                        formatPercent(getBonusDamagePercent(level)),
-                                        formatPercent(getBonusDamagePercent(level + 1))),
+                                        DeathSickleItem.formatNumber(getBonusDamage(level)),
+                                        DeathSickleItem.formatNumber(getBonusDamage(level + 1))),
                                 Component.translatable("ability.valor_cns.blitz_blade.chain_lightning.change.spread",
-                                        formatPercent(getSpreadDamagePercent(level)),
-                                        formatPercent(getSpreadDamagePercent(level + 1))))));
+                                        DeathSickleItem.formatNumber(getSpreadDamage(level)),
+                                        DeathSickleItem.formatNumber(getSpreadDamage(level + 1))))));
     }
 
     @Override

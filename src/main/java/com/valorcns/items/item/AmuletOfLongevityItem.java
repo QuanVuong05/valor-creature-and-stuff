@@ -9,7 +9,6 @@ import com.valorcns.items.relic.RelicAbility;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,8 +32,8 @@ public class AmuletOfLongevityItem extends ValorItem {
     public static final double MAGIC_ARMOR_BONUS = 10.0D;
     public static final double MAX_HEALTH_BONUS = 150.0D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level (the values of level 1 are used), no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public AmuletOfLongevityItem(Properties properties) {
         super(properties);
@@ -47,7 +46,7 @@ public class AmuletOfLongevityItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -68,14 +67,8 @@ public class AmuletOfLongevityItem extends ValorItem {
                         DeathSickleItem.formatNumber(ValorConfig.longevityIntervalSeconds()),
                         DeathSickleItem.formatNumber(ValorConfig.longevitySafeSeconds()),
                         percent(ValorConfig.longevityRestPercent(level))),
-                true,
-                level -> List.of(
-                        Component.translatable("ability.valor_cns.amulet_of_longevity.longevity.change",
-                                percent(ValorConfig.longevityPercent(level)),
-                                percent(ValorConfig.longevityPercent(level + 1))),
-                        Component.translatable("ability.valor_cns.amulet_of_longevity.longevity.change_rest",
-                                percent(ValorConfig.longevityRestPercent(level)),
-                                percent(ValorConfig.longevityRestPercent(level + 1))))));
+                false,
+                level -> List.of()));
     }
 
     @Override

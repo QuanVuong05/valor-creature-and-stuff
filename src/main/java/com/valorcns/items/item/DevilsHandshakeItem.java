@@ -8,7 +8,6 @@ import com.valorcns.items.relic.RelicAbility;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -32,8 +31,8 @@ public class DevilsHandshakeItem extends ValorItem {
     public static final double MAX_HEALTH_BONUS = 6.0D;
     public static final double ATTACK_SPEED_BONUS = 0.3D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level (the values of level 1 are used), no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public DevilsHandshakeItem(Properties properties) {
         super(properties);
@@ -46,7 +45,7 @@ public class DevilsHandshakeItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -66,10 +65,8 @@ public class DevilsHandshakeItem extends ValorItem {
                         percent(ValorConfig.flamePercent(level)),
                         ValorConfig.flameMaxStacks(),
                         DeathSickleItem.formatNumber(ValorConfig.flameSeconds())),
-                true,
-                level -> List.of(Component.translatable("ability.valor_cns.devils_handshake.flame_wraith.change",
-                        percent(ValorConfig.flamePercent(level)),
-                        percent(ValorConfig.flamePercent(level + 1))))));
+                false,
+                level -> List.of()));
     }
 
     @Override

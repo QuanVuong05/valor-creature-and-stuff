@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -36,8 +35,8 @@ public class FafnirsTalonItem extends ValorItem {
     /** Added to the lifesteal attribute: 0.10 = 10%. */
     public static final double LIFESTEAL_BONUS = 0.10D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level (the values of level 1 are used), no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public FafnirsTalonItem(Properties properties) {
         super(properties);
@@ -50,7 +49,7 @@ public class FafnirsTalonItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -69,10 +68,8 @@ public class FafnirsTalonItem extends ValorItem {
                 level -> Component.translatable("ability.valor_cns.fafnirs_talon.dragon.desc",
                         percent(ValorConfig.dragonPercent(level)),
                         DeathSickleItem.formatNumber(ValorConfig.dragonCooldownSeconds())),
-                true,
-                level -> List.of(Component.translatable("ability.valor_cns.fafnirs_talon.dragon.change",
-                        percent(ValorConfig.dragonPercent(level)),
-                        percent(ValorConfig.dragonPercent(level + 1))))));
+                false,
+                level -> List.of()));
     }
 
     @Override
