@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "valor_cns:lightning_projectile",
+      "required": false
+    },
+    {
+      "id": "valor_cns:lightning_strike",
+      "required": false
+    }
+  ]
+}

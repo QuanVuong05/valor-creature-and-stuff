@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "valor_cns:demon_state_basic",
+      "required": false
+    }
+  ]
+}

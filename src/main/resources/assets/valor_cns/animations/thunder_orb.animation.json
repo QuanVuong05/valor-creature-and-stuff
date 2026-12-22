@@ -1,0 +1,160 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"explode": {
+			"loop": false,
+			"animation_length": 1,
+			"bones": {
+				"root": {
+					"rotation": {
+						"0.0": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						},
+						"0.8333": {
+							"vector": [
+								0,
+								-180,
+								0
+							]
+						}
+					},
+					"scale": {
+						"0.0": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.5833": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.6667": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						}
+					}
+				}
+			},
+			"particle_effects": {
+				"0.5417": {
+					"effect": "thunder_orb_explosion",
+					"locator": "locator"
+				}
+			}
+		},
+		"spin": {
+			"loop": true,
+			"animation_length": 1.6667,
+			"bones": {
+				"root": {
+					"rotation": {
+						"0.0": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						},
+						"1.6667": {
+							"vector": [
+								0,
+								-360,
+								0
+							]
+						}
+					}
+				}
+			}
+		},
+		"blast_end": {
+			"loop": false,
+			"animation_length": 0.3667,
+			"bones": {
+				"root": {
+					"rotation": {
+						"0.0": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						},
+						"0.3267": {
+							"vector": [
+								0,
+								-70,
+								0
+							]
+						}
+					},
+					"scale": {
+						"0.0": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.2433": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.3267": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						}
+					}
+				}
+			}
+		},
+		"blast_now": {
+			"loop": false,
+			"animation_length": 0.1333,
+			"bones": {
+				"root": {
+					"scale": {
+						"0.0": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.04": {
+							"vector": [
+								1,
+								1,
+								1
+							]
+						},
+						"0.1233": {
+							"vector": [
+								0,
+								0,
+								0
+							]
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "valor_cns:valor_uppercase.ttf",
+      "shift": [0.0, 0.0],
+      "size": 11.43,
+      "oversample": 3.0
+    }
+  ]
+}

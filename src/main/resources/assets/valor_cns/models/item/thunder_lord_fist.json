@@ -1,0 +1,18 @@
+{
+	"loader": "forge:separate_transforms",
+	"gui_light": "front",
+	"base": {
+		"parent": "valor_cns:item/thunder_fist"
+	},
+	"perspectives": {
+		"gui": {
+			"parent": "valor_cns:item/thunder_lord_fist_icon"
+		},
+		"ground": {
+			"parent": "valor_cns:item/thunder_lord_fist_icon"
+		},
+		"fixed": {
+			"parent": "valor_cns:item/thunder_lord_fist_icon"
+		}
+	}
+}

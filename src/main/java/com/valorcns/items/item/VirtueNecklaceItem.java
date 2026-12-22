@@ -1,0 +1,115 @@
+package com.valorcns.items.item;
+
+import com.google.common.collect.LinkedHashMultimap;
+import com.google.common.collect.Multimap;
+import com.valorcns.items.registry.ModAttributes;
+import com.valorcns.items.registry.ModItems;
+import com.valorcns.items.relic.RelicAbility;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotContext;
+
+/**
+ * Virtue's Necklace (Day Chuyen Luc Bao) - relic for the "items" Curios slot. It cannot be upgraded.
+ *
+ * <p>Passive: +15 magic damage, +15% cooldown reduction (valor_cns:scr), +50 max health.
+ * <p>Unique passive "Wise" (Hien Gia): every second restores 1.5% of the max mana; if the mana is full, 1% of the max
+ * health instead; if both are full, 0.5% of the max health (see VirtueNecklaceEvents).
+ */
+public class VirtueNecklaceItem extends ValorItem {
+    public static final String SLOT_ID = "items";
+
+    public static final double MAGIC_DAMAGE_BONUS = 15.0D;
+    public static final double MAX_HEALTH_BONUS = 50.0D;
+    /** Cooldown reduction in percent, on the attribute valor_cns:scr (another mod; nothing happens if it is absent). */
+    public static final double COOLDOWN_REDUCTION_PERCENT = 15.0D;
+
+    // ---- Wise (every second, percent of the maximum) ----
+    public static final double WISE_MANA_PERCENT = 1.5D;
+    public static final double WISE_HEALTH_PERCENT_MANA_FULL = 1.0D;
+    public static final double WISE_HEALTH_PERCENT_BOTH_FULL = 0.5D;
+
+    /** The relic cannot be upgraded: a single level, no level shown, no upgrade button. */
+    private static final int MAX_LEVEL = 1;
+
+    public VirtueNecklaceItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public double getCooldownReductionPercent() {
+        return COOLDOWN_REDUCTION_PERCENT;
+    }
+
+    @Override
+    public int getMaxLevel() {
+        return MAX_LEVEL;
+    }
+
+    @Override
+    public int getUpgradeCost(int level) {
+        return 0;
+    }
+
+    @Override
+    public String getSlotId() {
+        return SLOT_ID;
+    }
+
+    @Override
+    public List<RelicAbility> getAbilities() {
+        return List.of(new RelicAbility(
+                Component.translatable("ability.valor_cns.virtue_necklace.wise.name"),
+                level -> Component.translatable("ability.valor_cns.virtue_necklace.wise.desc",
+                        DeathSickleItem.formatNumber(WISE_MANA_PERCENT) + "%",
+                        DeathSickleItem.formatNumber(WISE_HEALTH_PERCENT_MANA_FULL) + "%",
+                        DeathSickleItem.formatNumber(WISE_HEALTH_PERCENT_BOTH_FULL) + "%"),
+                false,
+                level -> List.of()));
+    }
+
+    @Override
+    public List<Component> getStatLines() {
+        return List.of(
+                Component.translatable("stat.valor_cns.magic_damage",
+                        "+" + DeathSickleItem.formatNumber(MAGIC_DAMAGE_BONUS)),
+                Component.translatable("stat.valor_cns.cooldown_reduction",
+                        "+" + DeathSickleItem.formatNumber(COOLDOWN_REDUCTION_PERCENT) + "%"),
+                Component.translatable("stat.valor_cns.max_health",
+                        "+" + DeathSickleItem.formatNumber(MAX_HEALTH_BONUS)));
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext slotContext, UUID uuid,
+                                                                        ItemStack stack) {
+        Multimap<Attribute, AttributeModifier> modifiers = LinkedHashMultimap.create();
+        modifiers.put(ModAttributes.MAGIC_DAMAGE.get(), new AttributeModifier(uuid,
+                "valor_cns:virtue_necklace_magic_damage", MAGIC_DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
+        modifiers.put(Attributes.MAX_HEALTH, new AttributeModifier(uuid,
+                "valor_cns:virtue_necklace_max_health", MAX_HEALTH_BONUS, AttributeModifier.Operation.ADDITION));
+        Attribute scr = ForgeRegistries.ATTRIBUTES.getValue(SCR_ID);
+        if (scr != null) {
+            // a fraction (0.15) if the attribute is limited to 0..1, otherwise the number of percent points (15)
+            boolean fraction = scr instanceof RangedAttribute ranged && ranged.getMaxValue() <= 1.0D;
+            modifiers.put(scr, new AttributeModifier(uuid, "valor_cns:virtue_necklace_cooldown_reduction",
+                    fraction ? COOLDOWN_REDUCTION_PERCENT / 100.0D : COOLDOWN_REDUCTION_PERCENT,
+                    AttributeModifier.Operation.ADDITION));
+        }
+        return modifiers;
+    }
+
+    public static boolean isEquipped(LivingEntity entity) {
+        return CuriosApi.getCuriosInventory(entity).resolve()
+                .map(handler -> !handler.findCurios(ModItems.VIRTUE_NECKLACE.get()).isEmpty())
+                .orElse(false);
+    }
+}

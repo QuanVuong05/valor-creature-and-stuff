@@ -1,0 +1,147 @@
+{
+  "maloch_slash": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_slash"
+      }
+    ]
+  },
+  "maloch_slash_hit": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_slash_hit"
+      }
+    ]
+  },
+  "maloch_demons_cleave": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_demons_cleave"
+      }
+    ]
+  },
+  "maloch_demons_cleave_hit": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_demons_cleave_hit"
+      }
+    ]
+  },
+  "maloch_ultimate": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_ultimate"
+      }
+    ]
+  },
+  "weapons_skill_hover": {
+    "sounds": [
+      {
+        "name": "valor_cns:weapons_skill_hover"
+      }
+    ]
+  },
+  "weapons_skill_select": {
+    "sounds": [
+      {
+        "name": "valor_cns:weapons_skill_select"
+      }
+    ]
+  },
+  "weapons_skill_upgrade": {
+    "sounds": [
+      {
+        "name": "valor_cns:weapons_skill_upgrade_1"
+      },
+      {
+        "name": "valor_cns:weapons_skill_upgrade_2"
+      }
+    ]
+  },
+  "weapons_skills_cant_upgrade": {
+    "sounds": [
+      {
+        "name": "valor_cns:weapons_skills_cant_upgrade"
+      }
+    ]
+  },
+  "maloch_souleater": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_souleater"
+      }
+    ]
+  },
+  "maloch_souleater_hit": {
+    "sounds": [
+      {
+        "name": "valor_cns:maloch_souleater_hit"
+      }
+    ]
+  },
+  "demon_brand_swing": {
+    "sounds": [
+      {
+        "name": "valor_cns:demon_brand_swing"
+      }
+    ]
+  },
+  "gathering_thunder": {
+    "sounds": [
+      {
+        "name": "valor_cns:gathering_thunder"
+      }
+    ]
+  },
+  "lightning_projectile_hit": {
+    "sounds": [
+      {
+        "name": "valor_cns:lightning_projectile_hit"
+      }
+    ]
+  },
+  "lightning_strike": {
+    "sounds": [
+      {
+        "name": "valor_cns:lightning_strike"
+      }
+    ]
+  },
+  "thunder_conductor": {
+    "sounds": [
+      {
+        "name": "valor_cns:thunder_conductor"
+      }
+    ]
+  },
+  "thunder_orb_blast": {
+    "sounds": [
+      {
+        "name": "valor_cns:thunder_orb_blast"
+      }
+    ]
+  },
+  "thunder_step": {
+    "sounds": [
+      {
+        "name": "valor_cns:thunder_step"
+      }
+    ]
+  },
+  "lightning_projectile": {
+    "sounds": [
+      {
+        "name": "valor_cns:lightning_projectile_1"
+      },
+      {
+        "name": "valor_cns:lightning_projectile_2"
+      }
+    ]
+  },
+  "lightning_chain": {
+    "subtitle": "subtitles.valor_cns.lightning_chain",
+    "sounds": [
+      "valor_cns:lightning_chain"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "valor_cns:demon_state_basic",
+      "required": false
+    },
+    {
+      "id": "valor_cns:skill_true",
+      "required": false
+    },
+    "valor_cns:true_damage"
+  ]
+}
