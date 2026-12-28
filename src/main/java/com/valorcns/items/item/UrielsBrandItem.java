@@ -84,12 +84,17 @@ public class UrielsBrandItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
                 Component.translatable("stat.valor_cns.attack_damage",
                         "+" + DeathSickleItem.formatNumber(ATTACK_DAMAGE_BONUS)),
                 Component.translatable("stat.valor_cns.attack_speed",
-                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS)),
+                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.magic_armor",
                         "+" + DeathSickleItem.formatNumber(MAGIC_ARMOR_BONUS)));
     }

@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
@@ -86,6 +87,34 @@ public abstract class ValorItem extends Item implements ICurioItem {
     }
 
 
+    /**
+     * Attack speed the relic adds to the attribute (0.3 = +30%): shown as "+30%" instead of the raw "+0.3". The
+     * attribute itself still gets the plain value (like Dawning Star). 0 = the relic has none.
+     */
+    protected double getAttackSpeedBonus() {
+        return 0.0D;
+    }
+
+    private List<Component> withAttackSpeedPercent(List<Component> tooltips) {
+        double bonus = getAttackSpeedBonus();
+        if (bonus <= 0.0D) {
+            return tooltips;
+        }
+        String id = Attributes.ATTACK_SPEED.getDescriptionId();
+        List<Component> result = new ArrayList<>(tooltips.size() + 1);
+        boolean replaced = false;
+        for (Component line : tooltips) {
+            if (!mentionsAttribute(line, id)) {
+                result.add(line);
+            } else if (!replaced) {
+                result.add(Component.translatable("stat.valor_cns.attack_speed",
+                        "+" + DeathSickleItem.formatNumber(bonus * 100.0D) + "%").withStyle(ChatFormatting.BLUE));
+                replaced = true;
+            }
+        }
+        return result;
+    }
+
     /** Attribute of the cooldown reduction (another mod; nothing happens if it is absent). */
     protected static final ResourceLocation SCR_ID = new ResourceLocation("valor_cns", "scr");
 
@@ -100,6 +129,7 @@ public abstract class ValorItem extends Item implements ICurioItem {
      */
     @Override
     public List<Component> getAttributesTooltip(List<Component> tooltips, ItemStack stack) {
+        tooltips = withAttackSpeedPercent(tooltips);
         double percent = getCooldownReductionPercent();
         Attribute scr = ForgeRegistries.ATTRIBUTES.getValue(SCR_ID);
         if (percent <= 0.0D || scr == null) {

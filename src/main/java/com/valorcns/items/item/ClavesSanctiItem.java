@@ -22,7 +22,7 @@ import top.theillusivec4.curios.api.SlotResult;
  * Claves Sancti - relic for the "items" Curios slot.
  *
  * <p>Passive: +10 attack damage.
- * <p>Unique passive "Gift of the Swift" (5 levels): movement speed after a critical hit of a ranged weapon.
+ * <p>Unique passive "Gift of the Swift" (not upgradable): movement speed after a critical hit of a ranged weapon.
  * <p>Unique passive "Infinite": crit rate and crit damage (see ClavesSanctiEvents and CombatEvents).
  */
 public class ClavesSanctiItem extends ValorItem {
@@ -30,8 +30,8 @@ public class ClavesSanctiItem extends ValorItem {
 
     public static final double ATTACK_DAMAGE_BONUS = 10.0D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level, no level shown, no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public ClavesSanctiItem(Properties properties) {
         super(properties);
@@ -44,7 +44,7 @@ public class ClavesSanctiItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -64,10 +64,7 @@ public class ClavesSanctiItem extends ValorItem {
                         level -> Component.translatable("ability.valor_cns.claves_sancti.swift.desc",
                                 percent(ValorConfig.swiftPercent(level)),
                                 DeathSickleItem.formatNumber(ValorConfig.swiftSeconds())),
-                        true,
-                        level -> List.of(Component.translatable("ability.valor_cns.claves_sancti.swift.change",
-                                percent(ValorConfig.swiftPercent(level)),
-                                percent(ValorConfig.swiftPercent(level + 1))))),
+                        false, level -> List.of()),
                 new RelicAbility(
                         Component.translatable("ability.valor_cns.claves_sancti.infinite.name"),
                         level -> Component.translatable("ability.valor_cns.claves_sancti.infinite.desc",

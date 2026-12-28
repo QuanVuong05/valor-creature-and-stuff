@@ -204,6 +204,8 @@ public final class GatheringThunderSkill {
         FORMS.remove(player.getUUID());
 
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, SPEED_TICKS, 1, false, false, true)); // Speed II, no particles
+        // Iron Body for the same time as the Speed II, no particles
+        player.addEffect(new MobEffectInstance(com.valorcns.init.ModEffects.IRON_BODY.get(), SPEED_TICKS, 0, false, false, true));
         player.fallDistance = 0.0F;
         // The warning of the Demon's Brand ultimate (Doomfall) on the ground: the whole area, and a ring growing to it
         // by the time of the landing

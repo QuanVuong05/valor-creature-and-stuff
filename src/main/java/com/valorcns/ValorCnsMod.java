@@ -89,6 +89,20 @@ public class ValorCnsMod
     private static final Logger LOGGER = LogUtils.getLogger();
     // Create a Deferred Register to hold Items which will all be registered under the "valor_cns" namespace
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    public static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+
+    public static final RegistryObject<net.minecraft.world.level.block.Block> MECHANICAL_WORKBENCH = BLOCKS.register("mechanical_workbench",
+            () -> new com.valorcns.block.MechanicalWorkbenchBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                    .strength(3.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+                    .isViewBlocking((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)));
+    public static final RegistryObject<Item> MECHANICAL_WORKBENCH_ITEM = ITEMS.register("mechanical_workbench",
+            () -> new net.minecraft.world.item.BlockItem(MECHANICAL_WORKBENCH.get(), new Item.Properties()));
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "valor_cns" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -117,6 +131,7 @@ public class ValorCnsMod
                 output.accept(DEMONS_CLEAVE.get());
                 output.accept(THUNDER_LORD_FIST.get());
                 output.accept(SUN_BOW.get());
+                output.accept(MECHANICAL_WORKBENCH_ITEM.get());
             }).build());
 
     public ValorCnsMod()
@@ -127,6 +142,7 @@ public class ValorCnsMod
         modEventBus.addListener(this::commonSetup);
 
         // Register the Deferred Register to the mod event bus so items get registered
+        BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so entities get registered
         ModEntities.ENTITIES.register(modEventBus);

@@ -75,10 +75,15 @@ public class DeathSickleItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
                 Component.translatable("stat.valor_cns.attack_damage", "+" + formatNumber(ATTACK_DAMAGE_BONUS)),
-                Component.translatable("stat.valor_cns.attack_speed", "+" + formatNumber(ATTACK_SPEED_BONUS)),
+                Component.translatable("stat.valor_cns.attack_speed", "+" + formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.max_health", "+" + formatNumber(MAX_HEALTH_BONUS)));
     }
 

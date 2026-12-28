@@ -70,6 +70,11 @@ public class DevilsHandshakeItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
                 Component.translatable("stat.valor_cns.attack_damage",
@@ -77,7 +82,7 @@ public class DevilsHandshakeItem extends ValorItem {
                 Component.translatable("stat.valor_cns.max_health",
                         "+" + DeathSickleItem.formatNumber(MAX_HEALTH_BONUS)),
                 Component.translatable("stat.valor_cns.attack_speed",
-                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS)));
+                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"));
     }
 
     @Override

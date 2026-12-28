@@ -8,7 +8,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import com.valorcns.client.renderer.SunBowRenderer;
+import java.util.function.Consumer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 
@@ -51,5 +55,16 @@ public class SunBowItem extends SwordItem {
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         player.resetAttackStrengthTicker();
         return true; // vanilla damage cancelled
+    }
+
+    /** The flat icon (inventory, ground, item frame) with its glow is drawn by SunBowRenderer. */
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return SunBowRenderer.INSTANCE;
+            }
+        });
     }
 }

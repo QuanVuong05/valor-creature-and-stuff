@@ -35,5 +35,9 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> BOOMSTICK_SHOCKWAVE =
             PARTICLES.register("boomstick_shockwave", () -> new SimpleParticleType(false));
 
+    /** Resurrection of the Blade of Eternity (12 frames, camera facing). Spawned with count 0: "speed" x = half width. */
+    public static final RegistryObject<SimpleParticleType> RESURRECTION =
+            PARTICLES.register("resurrection", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

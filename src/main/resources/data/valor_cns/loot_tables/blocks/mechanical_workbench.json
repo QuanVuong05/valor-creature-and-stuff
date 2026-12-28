@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:block",
+	"pools": [
+		{
+			"rolls": 1.0,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "valor_cns:mechanical_workbench"
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:block_state_property",
+					"block": "valor_cns:mechanical_workbench",
+					"properties": {
+						"part": "main"
+					}
+				},
+				{
+					"condition": "minecraft:survives_explosion"
+				}
+			]
+		}
+	]
+}

@@ -115,6 +115,71 @@ public final class ModItems {
     public static final RegistryObject<Item> BOOMSTICK = ITEMS.register("boomstick",
             () -> new BoomstickItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> SHIELD_OF_THE_LOST = ITEMS.register("shield_of_the_lost",
+            () -> new com.valorcns.items.item.ShieldOfTheLostItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> MEDALLION_OF_TROY = ITEMS.register("medallion_of_troy",
+            () -> new com.valorcns.items.item.MedallionOfTroyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> BLADE_OF_ETERNITY = ITEMS.register("blade_of_eternity",
+            () -> new com.valorcns.items.item.BladeOfEternityItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    /** Only a cost: the Mechanical Workbench uses it up to assemble items. */
+    public static final RegistryObject<Item> NEXUS_CRYSTAL = ITEMS.register("nexus_crystal",
+            () -> new com.valorcns.items.item.NexusCrystalItem(new Item.Properties()));
+
+    /** Only a mineral: used up by the Mechanical Workbench. */
+    public static final RegistryObject<Item> RUBY = ITEMS.register("ruby",
+            () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> MAGIC_RING = ITEMS.register("magic_ring",
+            () -> new com.valorcns.items.item.MagicRingItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> RING_OF_VITALITY = ITEMS.register("ring_of_vitality",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "ring_of_vitality",
+                    com.valorcns.items.item.BasicRelicItem.Stat.MAX_HEALTH, 30.0D));
+
+    public static final RegistryObject<Item> LAPIS_RING = ITEMS.register("lapis_ring",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "lapis_ring",
+                    com.valorcns.items.item.BasicRelicItem.Stat.MAX_MANA, 300.0D));
+
+    public static final RegistryObject<Item> SHORT_SWORD = ITEMS.register("short_sword",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "short_sword",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_DAMAGE, 2.0D));
+
+    public static final RegistryObject<Item> DAGGER = ITEMS.register("dagger",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "dagger",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_SPEED, 0.10D));
+
+    public static final RegistryObject<Item> GLOVES = ITEMS.register("gloves",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "gloves",
+                    com.valorcns.items.item.BasicRelicItem.Stat.CRIT_RATE, 0.08D));
+
+    public static final RegistryObject<Item> BLOODIE_CLUB = ITEMS.register("bloodie_club",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "bloodie_club",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_DAMAGE, 1.0D,
+                    com.valorcns.items.item.BasicRelicItem.Stat.LIFESTEAL, 0.10D));
+
+    public static final RegistryObject<Item> CHAIN_HAMMER = ITEMS.register("chain_hammer",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "chain_hammer",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_DAMAGE, 4.0D));
+
+    public static final RegistryObject<Item> ANCIENT_CLUB = ITEMS.register("ancient_club",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "ancient_club",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_DAMAGE, 2.5D,
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_SPEED, 0.15D));
+
+    public static final RegistryObject<Item> SHURIKEN = ITEMS.register("shuriken",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "shuriken",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_SPEED, 0.20D));
+
+    public static final RegistryObject<Item> ASTRAL_SPEAR = ITEMS.register("astral_spear",
+            () -> new com.valorcns.items.item.AstralSpearItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> CLEAVING_CLAYMORE = ITEMS.register("cleaving_claymore",
+            () -> new com.valorcns.items.item.BasicRelicItem(new Item.Properties().stacksTo(1), "cleaving_claymore",
+                    com.valorcns.items.item.BasicRelicItem.Stat.ATTACK_DAMAGE, 7.5D));
+
     public static final RegistryObject<Item> HECATES_DIADEM = ITEMS.register("hecates_diadem",
             () -> new HecatesDiademItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 

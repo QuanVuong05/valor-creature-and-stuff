@@ -14,5 +14,7 @@ public class DemonsCleaveModels {
     public static void onRegisterAdditional(ModelEvent.RegisterAdditional event) {
         event.register(DemonsCleaveRenderer.BODY_MODEL);
         event.register(DemonsCleaveRenderer.GLOW_MODEL);
+        event.register(DemonsCleaveRenderer.FLAT_BODY_MODEL);
+        event.register(DemonsCleaveRenderer.FLAT_GLOW_MODEL);
     }
 }

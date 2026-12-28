@@ -1,6 +1,7 @@
 package com.valorcns.items.registry;
 
 import com.valorcns.items.ValorItems;
+import com.valorcns.items.effect.BrokenWillEffect;
 import com.valorcns.items.effect.ShatteredEffect;
 import com.valorcns.items.effect.SoulPrisonEffect;
 import com.valorcns.items.effect.TortureEffect;
@@ -24,6 +25,10 @@ public final class ModEffects {
     /** Torture (Thong Kho): every second 3% of the current health as magic damage (Berith's Agony). */
     public static final RegistryObject<MobEffect> TORTURE =
             EFFECTS.register("torture", TortureEffect::new);
+
+    /** Broken Will (Nhut Chi): -30% attack speed, -15% movement speed, no levels (Shield of the Lost). */
+    public static final RegistryObject<MobEffect> BROKEN_WILL =
+            EFFECTS.register("broken_will", BrokenWillEffect::new);
 
     private ModEffects() {}
 }

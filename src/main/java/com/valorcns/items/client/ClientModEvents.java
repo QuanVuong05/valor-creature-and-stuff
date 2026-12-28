@@ -37,6 +37,7 @@ public final class ClientModEvents {
         event.registerSpriteSet(ModParticles.RA_FLAME.get(), sprites -> new RaFlameParticle.Provider(sprites, 0.34F));
         event.registerSpriteSet(ModParticles.BOOMSTICK_EXPLOSION.get(), BoomstickExplosionParticle.Provider::new);
         event.registerSpriteSet(ModParticles.BOOMSTICK_SHOCKWAVE.get(), BoomstickShockwaveParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.RESURRECTION.get(), ResurrectionParticle.Provider::new);
     }
 
     private ClientModEvents() {}

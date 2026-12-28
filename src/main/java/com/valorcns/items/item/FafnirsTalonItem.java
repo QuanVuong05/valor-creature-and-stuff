@@ -73,12 +73,17 @@ public class FafnirsTalonItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
                 Component.translatable("stat.valor_cns.attack_damage",
                         "+" + DeathSickleItem.formatNumber(ATTACK_DAMAGE_BONUS)),
                 Component.translatable("stat.valor_cns.attack_speed",
-                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS)),
+                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.lifesteal",
                         "+" + DeathSickleItem.formatNumber(LIFESTEAL_BONUS * 100.0D) + "%"));
     }
@@ -101,7 +106,7 @@ public class FafnirsTalonItem extends ValorItem {
     public List<Component> getAttributesTooltip(List<Component> tooltips, ItemStack stack) {
         String name = Component.translatable("attribute.valor_cns.lifesteal").getString();
         List<Component> result = new ArrayList<>();
-        for (Component line : tooltips) {
+        for (Component line : super.getAttributesTooltip(tooltips, stack)) {
             if (!line.getString().contains(name)) {
                 result.add(line);
             }

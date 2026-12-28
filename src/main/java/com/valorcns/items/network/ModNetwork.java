@@ -55,6 +55,8 @@ public final class ModNetwork {
                 BideStatePacket::encode, BideStatePacket::decode, BideStatePacket::handle);
         CHANNEL.registerMessage(19, ArmorReductionPacket.class,
                 ArmorReductionPacket::encode, ArmorReductionPacket::decode, ArmorReductionPacket::handle);
+        CHANNEL.registerMessage(20, NirvanaStatePacket.class,
+                NirvanaStatePacket::encode, NirvanaStatePacket::decode, NirvanaStatePacket::handle);
     }
 
     private ModNetwork() {}

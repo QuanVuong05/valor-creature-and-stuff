@@ -10,7 +10,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** What the Demon State (see DemonState) does to a player: the attacks of the player become true damage and heal the player. */
+/** What the Demon State (see DemonState) does to a player: the basic attacks and the skills of the Demon's Brand become true damage and heal the player. */
 @Mod.EventBusSubscriber(modid = ValorCnsMod.MODID)
 public class DemonStateEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -21,6 +21,9 @@ public class DemonStateEvents {
         LivingEntity target = event.getEntity();
         if (target == player || player.level().isClientSide || !DemonState.isActive(player)) return;
         if (DemonState.isTrueDamage(source) || com.valorcns.util.SkillDamage.isSkillType(source)) return; // skills are no basic attacks
+        // Only the basic attack (melee swing) of the Demon's Brand becomes true damage. Every other damage of the player (magic
+        // or damage of relics, thorns, ...) is left as it is; the skills of the weapon are true damage by themselves.
+        if (!source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
         DamageSource trueSource = DemonState.basicTrueDamage(player); // counts as a melee basic attack of Valor Items
         if (trueSource == null) return; // valor_cns is not loaded: normal damage
 

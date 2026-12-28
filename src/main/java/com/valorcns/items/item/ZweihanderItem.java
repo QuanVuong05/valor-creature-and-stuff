@@ -84,12 +84,17 @@ public class ZweihanderItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
                 Component.translatable("stat.valor_cns.magic_damage",
                         "+" + DeathSickleItem.formatNumber(MAGIC_DAMAGE_BONUS)),
                 Component.translatable("stat.valor_cns.attack_speed",
-                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS)),
+                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.movement_speed",
                         "+" + DeathSickleItem.formatNumber(MOVEMENT_SPEED_BONUS * 100.0D) + "%"));
     }

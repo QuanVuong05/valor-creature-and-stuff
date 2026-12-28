@@ -89,9 +89,14 @@ public class BlitzBladeItem extends ValorItem {
     }
 
     @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
+    }
+
+    @Override
     public List<Component> getStatLines() {
         return List.of(
-                Component.translatable("stat.valor_cns.attack_speed", "+" + ATTACK_SPEED_BONUS),
+                Component.translatable("stat.valor_cns.attack_speed", "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.movement_speed",
                         "+" + Math.round(MOVEMENT_SPEED_BONUS * 100) + "%"));
     }

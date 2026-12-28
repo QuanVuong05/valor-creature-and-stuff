@@ -25,7 +25,7 @@ import top.theillusivec4.curios.api.SlotResult;
  * Stikk's Sting - relic for the "items" Curios slot.
  *
  * <p>Passive: +4.5 attack damage, +0.35 attack speed, +20% crit rate, +7.5% movement speed.
- * <p>Unique passive "Wind's Blessing" (5 levels): a normal attack that hits gives attack speed and movement speed
+ * <p>Unique passive "Wind's Blessing" (not upgradable): a normal attack that hits gives attack speed and movement speed
  * for a few seconds; a critical hit doubles the effect (see WindsBlessingEvents).
  */
 public class StikksStingItem extends ValorItem {
@@ -38,8 +38,8 @@ public class StikksStingItem extends ValorItem {
     /** Movement speed multiplier on the base value (MULTIPLY_BASE): 0.075 = +7.5%. */
     public static final double MOVEMENT_SPEED_BONUS = 0.075D;
 
-    private static final int MAX_LEVEL = 5;
-    private static final int[] UPGRADE_COST = {10, 20, 30, 40};
+    /** The relic cannot be upgraded: a single level, no level shown, no upgrade button. */
+    private static final int MAX_LEVEL = 1;
 
     public StikksStingItem(Properties properties) {
         super(properties);
@@ -52,7 +52,7 @@ public class StikksStingItem extends ValorItem {
 
     @Override
     public int getUpgradeCost(int level) {
-        return UPGRADE_COST[Mth.clamp(level - 1, 0, UPGRADE_COST.length - 1)];
+        return 0;
     }
 
     @Override
@@ -72,14 +72,13 @@ public class StikksStingItem extends ValorItem {
                         percent(ValorConfig.windAttackSpeedPercent(level)),
                         percent(ValorConfig.windMoveSpeedPercent(level)),
                         DeathSickleItem.formatNumber(ValorConfig.windSeconds())),
-                true,
-                level -> List.of(
-                        Component.translatable("ability.valor_cns.stikks_sting.wind.change.attack",
-                                percent(ValorConfig.windAttackSpeedPercent(level)),
-                                percent(ValorConfig.windAttackSpeedPercent(level + 1))),
-                        Component.translatable("ability.valor_cns.stikks_sting.wind.change.move",
-                                percent(ValorConfig.windMoveSpeedPercent(level)),
-                                percent(ValorConfig.windMoveSpeedPercent(level + 1))))));
+                false,
+                level -> List.of()));
+    }
+
+    @Override
+    protected double getAttackSpeedBonus() {
+        return ATTACK_SPEED_BONUS;
     }
 
     @Override
@@ -88,7 +87,7 @@ public class StikksStingItem extends ValorItem {
                 Component.translatable("stat.valor_cns.attack_damage",
                         "+" + DeathSickleItem.formatNumber(ATTACK_DAMAGE_BONUS)),
                 Component.translatable("stat.valor_cns.attack_speed",
-                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS)),
+                        "+" + DeathSickleItem.formatNumber(ATTACK_SPEED_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.crit_rate",
                         "+" + DeathSickleItem.formatNumber(CRIT_RATE_BONUS * 100.0D) + "%"),
                 Component.translatable("stat.valor_cns.movement_speed",
@@ -116,7 +115,7 @@ public class StikksStingItem extends ValorItem {
     public List<Component> getAttributesTooltip(List<Component> tooltips, ItemStack stack) {
         String rateName = Component.translatable("attribute.valor_cns.crit_rate").getString();
         List<Component> result = new ArrayList<>();
-        for (Component line : tooltips) {
+        for (Component line : super.getAttributesTooltip(tooltips, stack)) {
             if (!line.getString().contains(rateName)) {
                 result.add(line);
             }

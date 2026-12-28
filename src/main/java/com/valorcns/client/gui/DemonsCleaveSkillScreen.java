@@ -37,6 +37,12 @@ public class DemonsCleaveSkillScreen extends Screen {
 
     // Positions in the layout texture
     private static final int WEAPON_X = 17, WEAPON_Y = 17, WEAPON_SIZE = 31;
+    /** Tags under the names in the list, by slot: passive, Demon Cleave, Souleater, Doomfall. */
+    private static final SkillTags.Tag[][] TAGS = {
+            {SkillTags.TRUE, SkillTags.RESTORATION},
+            {SkillTags.TRUE, SkillTags.RESTORATION},
+            {SkillTags.PHYSICAL, SkillTags.SHIELD},
+            {SkillTags.PHYSICAL, SkillTags.KNOCK_UP}};
     private static final int SLOT_X = 63, SLOT_Y = 71, SLOT_SIZE = 18, SLOT_STEP = 40;
     private static final int BIG_X = 239, BIG_Y = 15, BIG_SIZE = 34;
     private static final int DETAIL_X = 236;
@@ -58,8 +64,10 @@ public class DemonsCleaveSkillScreen extends Screen {
     private long selectedAt;
 
     /** The area of the details (under the grey line): the text and the upgrade button scroll inside it. */
-    private static final int VIEW_TOP = 70;
-    private static final int VIEW_H = 168;
+    /** The icons row, the divider, the description and the upgrade button are 3 px lower than in the layout image. */
+    private static final int DETAIL_SHIFT = 3;
+    private static final int VIEW_TOP = 70 + DETAIL_SHIFT;
+    private static final int VIEW_H = 168 - DETAIL_SHIFT;
     private int scrollY;
     private int maxScroll;
 
@@ -221,6 +229,16 @@ public class DemonsCleaveSkillScreen extends Screen {
     }
 
     /** Draws a part of a texture of the screen (same position as in the 384x256 texture), faded. */
+    /** Like piece, but drawn dy pixels lower than where it sits in the layout image. */
+    private static void pieceAt(GuiGraphics g, ResourceLocation texture, int left, int top, int u, int v, int w, int h, int dy, float alpha) {
+        if (w <= 0 || h <= 0 || alpha <= 0.0F) return;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+        g.blit(texture, left + u, top + v + dy, u, v, w, h, W, H);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
     private static void piece(GuiGraphics g, ResourceLocation texture, int left, int top, int u, int v, int w, int h, float alpha) {
         if (w <= 0 || h <= 0 || alpha <= 0.0F) return;
         RenderSystem.enableBlend();
@@ -339,8 +357,11 @@ public class DemonsCleaveSkillScreen extends Screen {
                 g.blit(SELECTION, sx - 3, sy - 3, 0, 0, 24, 24, 24, 24);
             }
             if (alpha >= 4 / 255.0F) {
-                g.drawString(this.font, Component.translatable(names[i]), left + 90, sy + 5,
-                        withAlpha(selected == i ? 0xF0AC48 : 0xFFFFFF, alpha), false);
+                // tags of the skill under its name
+                SkillTags.Tag[] tags = TAGS[i];
+                g.drawString(this.font, Component.translatable(names[i]), left + 90, tags.length > 0 ? sy + 1 : sy + 5,
+                        withAlpha(selected == i ? 0xF0AC48 : hover ? 0xDDDDDD : 0xBDBDBD, alpha), false);
+                SkillTags.draw(g, this.font, left + 90, sy + 14, alpha, tags);
             }
         }
 
@@ -376,13 +397,19 @@ public class DemonsCleaveSkillScreen extends Screen {
                 g.drawString(this.font, Component.translatable(nameKey), left + 280, top + 20, withAlpha(0xCD230A, headAlpha), false);
                 g.drawString(this.font, passive ? Component.translatable("skill.valor_cns.demon_state.type")
                         : (max ? Component.translatable("gui.valor_cns.level_max") : Component.translatable("gui.valor_cns.level", shownLevel)), left + 280, top + 38, withAlpha(0xF0AC48, headAlpha), false);
+                if (!passive) {
+                    int cdTicks = souleater ? SouleaterSkill.cooldownTicks(souLevel)
+                            : ult ? DoomfallSkill.cooldownTicks(ultLevel) : DemonsCleaveSkill.COOLDOWN_TICKS;
+                    SkillCostRow.draw(g, this.font, left + DETAIL_X, top + 51 + DETAIL_SHIFT, headAlpha,
+                            num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, cdTicks) / 20.0D) + "s", 0);
+                }
             }
 
             // The grey line under it fades in from the middle to both sides
             float front = prog(dt, 200, 350) * (72 + 16);
             for (int x = 0; x < 144; x += 4) {
                 float distance = Math.abs(x + 2 - 72);
-                piece(g, LAYOUT, left, top, 232 + x, 61, 4, 5, clamp01((front - distance) / 16.0F));
+                pieceAt(g, LAYOUT, left, top, 232 + x, 61, 4, 5, DETAIL_SHIFT, clamp01((front - distance) / 16.0F));
             }
 
             // Description, then the rest, line after line (same size for all of them)
@@ -394,13 +421,11 @@ public class DemonsCleaveSkillScreen extends Screen {
             int y = 0;
             java.util.List<Object[]> blocks = new java.util.ArrayList<>();
             if (passive) {
-                blocks.add(new Object[]{Component.translatable("skill.valor_cns.demon_state.description"), 0xDDDDDD});
+                blocks.add(new Object[]{SkillText.colorize(Component.translatable("skill.valor_cns.demon_state.description")), 0xBDBDBD});
             } else if (souleater) {
-                blocks.add(new Object[]{Component.translatable("skill.valor_cns.souleater.description",
-                        num(SouleaterSkill.baseDamage(souLevel))), 0xDDDDDD});
-                if (max) {
-                    blocks.add(new Object[]{cooldownLine(num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, SouleaterSkill.cooldownTicks(souLevel)) / 20.0D) + "s"), 0xDDDDDD});
-                } else {
+                blocks.add(new Object[]{SkillText.colorize(Component.translatable("skill.valor_cns.souleater.description",
+                        num(SouleaterSkill.baseDamage(souLevel)))), 0xBDBDBD});
+                if (!max) {
                     int nxt = souLevel + 1;
                     blocks.add(new Object[]{stat("gui.valor_cns.stat.souleater", num(SouleaterSkill.baseDamage(souLevel)),
                             num(SouleaterSkill.baseDamage(nxt))), 0x88FF88});
@@ -408,13 +433,10 @@ public class DemonsCleaveSkillScreen extends Screen {
                             num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, SouleaterSkill.cooldownTicks(nxt)) / 20.0D) + "s"), 0x88FF88});
                 }
             } else if (ult) {
-                blocks.add(new Object[]{Component.translatable("skill.valor_cns.doomfall.description",
+                blocks.add(new Object[]{SkillText.colorize(Component.translatable("skill.valor_cns.doomfall.description",
                         num(DoomfallSkill.cleaveDamage(ultLevel)), num(DoomfallSkill.domainDamage(ultLevel)),
-                        num(DoomfallSkill.bonusArmor(ultLevel))), 0xDDDDDD});
-                if (max) {
-                    // Max level: nothing left to compare, only the cooldown
-                    blocks.add(new Object[]{cooldownLine(num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, DoomfallSkill.cooldownTicks(ultLevel)) / 20.0D) + "s"), 0xDDDDDD});
-                } else {
+                        num(DoomfallSkill.bonusArmor(ultLevel)))), 0xBDBDBD});
+                if (!max) {
                     int nxt = ultLevel + 1;
                     blocks.add(new Object[]{stat("gui.valor_cns.stat.doomfall_cleave", num(DoomfallSkill.cleaveDamage(ultLevel)),
                             num(DoomfallSkill.cleaveDamage(nxt))), 0x88FF88});
@@ -426,8 +448,7 @@ public class DemonsCleaveSkillScreen extends Screen {
                             num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, DoomfallSkill.cooldownTicks(nxt)) / 20.0D) + "s"), 0x88FF88});
                 }
             } else {
-                blocks.add(new Object[]{Component.translatable("skill.valor_cns.demons_cleave.description", damageText(level)), 0xDDDDDD});
-                blocks.add(new Object[]{cooldownLine(num(com.valorcns.util.SkillCooldown.apply(net.minecraft.client.Minecraft.getInstance().player, DemonsCleaveSkill.COOLDOWN_TICKS) / 20.0D) + "s"), 0xDDDDDD});
+                blocks.add(new Object[]{SkillText.colorize(Component.translatable("skill.valor_cns.demons_cleave.description", damageText(level))), 0xBDBDBD});
                 if (!max) {
                     blocks.add(new Object[]{stat("gui.valor_cns.stat.demon_cleave", damageText(level), damageText(level + 1)), 0x88FF88});
                 }

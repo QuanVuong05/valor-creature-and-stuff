@@ -42,5 +42,7 @@ public final class ModNetwork {
                 ArrowStackSyncMessage::decode, ArrowStackSyncMessage::handle);
         CHANNEL.registerMessage(13, SunBowLockMessage.class, SunBowLockMessage::encode,
                 SunBowLockMessage::decode, SunBowLockMessage::handle);
+        CHANNEL.registerMessage(14, AssemblePacket.class, AssemblePacket::encode, AssemblePacket::decode,
+                AssemblePacket::handle);
     }
 }

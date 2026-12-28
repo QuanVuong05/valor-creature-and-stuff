@@ -1,0 +1,31 @@
+{
+	"variants": {
+		"facing=north,part=main": {
+			"model": "valor_cns:block/mechanical_workbench"
+		},
+		"facing=north,part=extra": {
+			"model": "valor_cns:block/mechanical_workbench_extra"
+		},
+		"facing=east,part=main": {
+			"model": "valor_cns:block/mechanical_workbench",
+			"y": 90
+		},
+		"facing=east,part=extra": {
+			"model": "valor_cns:block/mechanical_workbench_extra"
+		},
+		"facing=south,part=main": {
+			"model": "valor_cns:block/mechanical_workbench",
+			"y": 180
+		},
+		"facing=south,part=extra": {
+			"model": "valor_cns:block/mechanical_workbench_extra"
+		},
+		"facing=west,part=main": {
+			"model": "valor_cns:block/mechanical_workbench",
+			"y": 270
+		},
+		"facing=west,part=extra": {
+			"model": "valor_cns:block/mechanical_workbench_extra"
+		}
+	}
+}

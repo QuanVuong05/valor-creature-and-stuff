@@ -23,7 +23,8 @@ import top.theillusivec4.curios.api.SlotContext;
  * Longinus's Spear (Thuong Longinus) - relic for the "items" Curios slot. It cannot be upgraded.
  *
  * <p>Passive: +8 attack damage, +15% cooldown reduction (valor_cns:scr), +50 max health.
- * <p>Unique passive "Armor Reduction" (Pha Giap): +30 lethality.
+ * <p>Unique passive "Armor Reduction" (Pha Giap): +30 lethality (shared with the Astral Spear: the best one counts, see
+ * ArmorReductionEvents).
  * <p>Unique passive "Shatter" (Toai Giap): dealing damage takes 6% of the armor of the victim, up to 4 stacks, for 5
  * seconds (0.2s between two stacks on the same target). See LonginusSpearEvents and ShatteredEffect.
  */
@@ -112,8 +113,7 @@ public class LonginusSpearItem extends ValorItem {
                 "valor_cns:longinus_spear_attack_damage", ATTACK_DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
         modifiers.put(Attributes.MAX_HEALTH, new AttributeModifier(uuid,
                 "valor_cns:longinus_spear_max_health", MAX_HEALTH_BONUS, AttributeModifier.Operation.ADDITION));
-        modifiers.put(ModAttributes.LETHALITY.get(), new AttributeModifier(uuid,
-                "valor_cns:longinus_spear_lethality", LETHALITY_BONUS, AttributeModifier.Operation.ADDITION));
+        // the lethality of "Armor Reduction" is given by ArmorReductionEvents (shared with the Astral Spear, no stacking)
         Attribute scr = ForgeRegistries.ATTRIBUTES.getValue(SCR_ID);
         if (scr != null) {
             // a fraction (0.15) if the attribute is limited to 0..1, otherwise the number of percent points (15)

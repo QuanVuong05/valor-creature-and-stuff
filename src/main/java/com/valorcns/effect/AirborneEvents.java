@@ -33,9 +33,13 @@ public class AirborneEvents {
         return entity != null && entity.hasEffect(ModEffects.STUNNED.get());
     }
 
-    /** Airborne or stunned: cannot move, attack, use items or skills. */
+    public static boolean isResurrecting(LivingEntity entity) {
+        return entity != null && entity.hasEffect(ModEffects.RESURRECTING.get());
+    }
+
+    /** Airborne, stunned or resurrecting: cannot move, attack, use items or skills. */
     public static boolean isDisabled(LivingEntity entity) {
-        return isAirborne(entity) || isStunned(entity);
+        return isAirborne(entity) || isStunned(entity) || isResurrecting(entity);
     }
 
     /** True while a stacked effect is being re-applied by onStackable (so it does not stack again). */

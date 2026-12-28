@@ -37,6 +37,8 @@ public final class UrielEvents {
     private static final String COOLDOWN_END_TAG = "ValorUrielCooldownEnd";
     private static final String COOLDOWN_TOTAL_TAG = "ValorUrielCooldownTotal";
     private static final String GUARD_END_TAG = "ValorUrielGuardEnd";
+    /** The shield value this guard ADDED (taken out again at the end; other magic shields stay). */
+    private static final String GUARD_GRANTED_TAG = "ValorUrielGuardGranted";
     private static final UUID BANE_UUID = UUID.fromString("a3d5e7f1-4b62-4c98-8e0a-1f7b9d2c6a35");
     private static final UUID SPEED_UUID = UUID.fromString("6c2f8a04-d1e7-47b3-9a5c-3e8d0f4b7c19");
 
@@ -76,7 +78,9 @@ public final class UrielEvents {
             data.putLong(GUARD_END_TAG, now + duration);
             data.putLong(COOLDOWN_END_TAG, now + cooldown);
             data.putInt(COOLDOWN_TOTAL_TAG, cooldown);
-            setShield(player, (float) (player.getMaxHealth() * ValorConfig.guardianShieldPercent(level) / 100.0D));
+            float granted = (float) (player.getMaxHealth() * ValorConfig.guardianShieldPercent(level) / 100.0D);
+            data.putFloat(GUARD_GRANTED_TAG, granted);
+            setShield(player, getShield(player) + granted); // stacks with other magic shields (Medallion of Troy...)
             AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) {
                 speed.removeModifier(SPEED_UUID);
@@ -97,8 +101,13 @@ public final class UrielEvents {
     }
 
     private static void endGuard(ServerPlayer player) {
-        player.getPersistentData().putLong(GUARD_END_TAG, 0L);
-        setShield(player, 0.0F);
+        var data = player.getPersistentData();
+        data.putLong(GUARD_END_TAG, 0L);
+        float granted = data.getFloat(GUARD_GRANTED_TAG);
+        if (granted > 0.0F) {
+            setShield(player, getShield(player) - granted);
+            data.putFloat(GUARD_GRANTED_TAG, 0.0F);
+        }
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
             speed.removeModifier(SPEED_UUID);

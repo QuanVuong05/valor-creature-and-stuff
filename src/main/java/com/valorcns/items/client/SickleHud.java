@@ -15,6 +15,7 @@ import com.valorcns.items.item.OrbOfTheMagiItem;
 import com.valorcns.items.item.ArcticOrbItem;
 import com.valorcns.items.item.StikksStingItem;
 import com.valorcns.items.item.UrielsBrandItem;
+import com.valorcns.items.item.BladeOfEternityItem;
 import com.valorcns.items.item.SoaringAuraItem;
 import com.valorcns.items.item.ZweihanderItem;
 import com.valorcns.items.registry.ModItems;
@@ -175,6 +176,17 @@ public final class SickleHud {
         urielCooldownTotal = Math.max(1, cooldownTotalTicks);
     }
 
+    // ---- Blade of Eternity: Nirvana ----
+    private static long nirvanaCooldownEnd;
+    private static int nirvanaCooldownTotal = 1;
+
+    public static void updateNirvana(int cooldownLeft, int cooldownTotalTicks) {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc.level == null ? 0 : mc.level.getGameTime();
+        nirvanaCooldownEnd = now + cooldownLeft;
+        nirvanaCooldownTotal = Math.max(1, cooldownTotalTicks);
+    }
+
     // ---- Odin's Will: Adrenaline ----
     private static int adrenalineStacks;
     private static long adrenalineEnd;
@@ -213,6 +225,7 @@ public final class SickleHud {
             boolean showFlame = flameStacks > 0 && flameEnd > now && DevilsHandshakeItem.getEquippedLevel(mc.player) > 0;
             boolean showWind = windStrength > 0 && windEnd > now && StikksStingItem.getEquippedLevel(mc.player) > 0;
             boolean showUriel = urielCooldownEnd > now && UrielsBrandItem.getEquippedLevel(mc.player) > 0;
+            boolean showNirvana = BladeOfEternityItem.isEquipped(mc.player); // always shown, like the sickle
             boolean showExtermination = exterminationStacks > 0 && exterminationEnd > now && SoaringAuraItem.getEquippedLevel(mc.player) > 0;
             boolean showRapid = rapidStacks > 0 && rapidEnd > now && ZweihanderItem.getEquippedLevel(mc.player) > 0;
             boolean showBide = bideStacks > 0 && OrbOfTheMagiItem.isEquipped(mc.player);
@@ -249,6 +262,10 @@ public final class SickleHud {
             }
             if (showUriel) {
                 drawUriel(graphics, baseX + slot * step, passiveY, now);
+                slot++;
+            }
+            if (showNirvana) {
+                drawNirvana(graphics, baseX + slot * step, passiveY, now);
                 slot++;
             }
             if (showExtermination) {
@@ -539,6 +556,37 @@ public final class SickleHud {
         long cooldownLeft = urielCooldownEnd - now;
         if (cooldownLeft > 0) {
             double progress = 1.0D - (double) cooldownLeft / urielCooldownTotal;
+            double c = (ICON_SIZE - 1) / 2.0D;
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 300.0F);
+            for (int px = 0; px < ICON_SIZE; px++) {
+                for (int py = 0; py < ICON_SIZE; py++) {
+                    double angle = Math.atan2(px - c, -(py - c));
+                    if (angle < 0) {
+                        angle += Math.PI * 2;
+                    }
+                    if (angle / (Math.PI * 2) >= progress) {
+                        g.fill(x + px, y + py, x + px + 1, y + py + 1, 0xC00A0A18);
+                    }
+                }
+            }
+            g.pose().popPose();
+        }
+    }
+
+    /** Nirvana: shown only while the cooldown runs: dark at first, lighting up clockwise. */
+    private static void drawNirvana(GuiGraphics g, int x, int y, long now) {
+        g.fill(x, y, x + ICON_SIZE, y + ICON_SIZE, 0xFF3B0000); // background, exactly the size of the icon (no border)
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        float scale = ICON_SIZE / 16.0F;
+        g.pose().scale(scale, scale, 1.0F);
+        g.renderItem(new ItemStack(ModItems.BLADE_OF_ETERNITY.get()), 0, 0);
+        g.pose().popPose();
+
+        long cooldownLeft = nirvanaCooldownEnd - now;
+        if (cooldownLeft > 0) {
+            double progress = 1.0D - (double) cooldownLeft / nirvanaCooldownTotal;
             double c = (ICON_SIZE - 1) / 2.0D;
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 300.0F);

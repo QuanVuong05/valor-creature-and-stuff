@@ -122,13 +122,13 @@
  },
  "perspectives": {
   "gui": {
-   "parent": "valor_cns:item/demons_cleave_2d"
+   "parent": "valor_cns:item/demons_cleave_flat"
   },
   "ground": {
-   "parent": "valor_cns:item/demons_cleave_2d"
+   "parent": "valor_cns:item/demons_cleave_flat"
   },
   "fixed": {
-   "parent": "valor_cns:item/demons_cleave_2d"
+   "parent": "valor_cns:item/demons_cleave_flat"
   }
  }
 }

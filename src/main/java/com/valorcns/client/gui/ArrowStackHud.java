@@ -22,9 +22,12 @@ public final class ArrowStackHud {
         }
     }
 
-    /** The icon blinks during the last 2 s of the stacks. */
-    private static final long BLINK_MILLIS = 2000L;
-    private static final long BLINK_HALF_PERIOD_MILLIS = 120L;
+    /** The icon pulses the whole time the stacks last: its opacity goes down to 50% and back up, slowly at first and
+     *  faster and faster as the time runs out. Every new stack renews the time, and so the pulse starts again. */
+    private static final double TOTAL_MILLIS = SunBowCombat.STACK_DURATION_TICKS * 50.0D;
+    private static final double START_HZ = 0.6D;
+    private static final double END_HZ = 5.0D;
+    private static final float MIN_ALPHA = 0.5F;
 
     private static final int TEXTURE_WIDTH = 32;
     private static final int TEXTURE_HEIGHT = 16;
@@ -40,11 +43,12 @@ public final class ArrowStackHud {
                 || !(mc.player.getMainHandItem().getItem() instanceof SunBowItem)) {
             return;
         }
-        // The stacks are about to run out: blink (visible half of the time, 5 times per second)
-        long remainingMillis = ClientSunBowData.stacksExpireMillis - System.currentTimeMillis();
-        if (remainingMillis < BLINK_MILLIS && (System.currentTimeMillis() / BLINK_HALF_PERIOD_MILLIS) % 2 == 0) {
-            return;
-        }
+        // Pulse: the frequency grows linearly from START_HZ to END_HZ, so the phase is its integral over the elapsed time
+        double remaining = Math.max(0.0D, Math.min(TOTAL_MILLIS, ClientSunBowData.stacksExpireMillis - System.currentTimeMillis()));
+        double elapsedSeconds = (TOTAL_MILLIS - remaining) / 1000.0D;
+        double totalSeconds = TOTAL_MILLIS / 1000.0D;
+        double phase = START_HZ * elapsedSeconds + (END_HZ - START_HZ) * elapsedSeconds * elapsedSeconds / (2.0D * totalSeconds);
+        float alpha = MIN_ALPHA + (1.0F - MIN_ALPHA) * (float) (0.5D + 0.5D * Math.cos(2.0D * Math.PI * phase));
         ResourceLocation texture = TEXTURES[Math.min(stacks, TEXTURES.length) - 1];
         int drawWidth = Math.round(TEXTURE_WIDTH * SCALE);
         int drawHeight = Math.round(TEXTURE_HEIGHT * SCALE);
@@ -52,7 +56,10 @@ public final class ArrowStackHud {
         int y = height - BOTTOM_OFFSET - drawHeight;
 
         RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
         graphics.blit(texture, x, y, drawWidth, drawHeight, 0.0F, 0.0F, TEXTURE_WIDTH, TEXTURE_HEIGHT, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     };
 
     private ArrowStackHud() {}
